@@ -64,13 +64,45 @@ VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
 
 同步服务默认使用名为 `monthley-sync` 的 Supabase Storage bucket。
 
-AI 功能通过 Supabase Edge Functions 调用 DeepSeek，不会在前端直接暴露模型 API Key。项目使用的 Edge Functions：
+AI 功能通过 Supabase Edge Functions 调用兼容 OpenAI Chat Completions 接口的模型，不会在前端直接暴露模型 API Key。项目使用的 Edge Functions：
 
 - `sync-storage` - 加密时间线同步
 - `generate-year-summary` - 年度 AI 总结
 - `auto-schedule` - 待安排计划 AI 自动安排
 
-Edge Function 运行环境需要配置 `DEEPSEEK_API_KEY`。
+Edge Function 使用以下 Supabase Secrets 配置 AI 提供商：
+
+```env
+AI_API_BASE_URL=https://open.bigmodel.cn/api/paas/v4
+AI_API_KEY=your_provider_api_key
+AI_MODEL=glm-4.7-flash
+```
+
+- `AI_API_BASE_URL` 是提供商的 API 基地址，函数会自动追加 `/chat/completions`；也可以直接填写完整的 Chat Completions 地址。
+- `AI_API_KEY` 是对应提供商的 API Key。
+- `AI_MODEL` 是对应提供商的模型名称。
+- `AI_THINKING`（可选）：`enabled` 或 `disabled`，控制混合推理模型的思考模式。仅对使用 `thinking.type` 字段的模型生效，例如 MiMo-V2.5、GLM-4.x。思考模式通常会增加输出 token 和延迟，建议在只需要 JSON 结果时设为 `disabled`。
+- `AI_EXTRA_BODY`（可选）：JSON 对象，会合并进请求体，用于传递提供商特有的参数，例如 Qwen 的 `{"enable_thinking": false}`。若与 `AI_THINKING` 定义了同一个字段，以 `AI_EXTRA_BODY` 为准。
+- 如果未配置 `AI_API_BASE_URL` 或 `AI_MODEL`，默认使用 `https://api.deepseek.com` 和 `deepseek-v4-flash`。
+- 为兼容旧部署，未配置 `AI_API_KEY` 时会回退读取旧的 `DEEPSEEK_API_KEY`。
+
+常见提供商配置：
+
+| 提供商 | `AI_API_BASE_URL` | `AI_MODEL` | 备注 |
+| --- | --- | --- | --- |
+| 智谱 | `https://open.bigmodel.cn/api/paas/v4` | `glm-4.7-flash` | 免费，建议 `AI_THINKING=disabled` |
+| 阿里云百炼 | `https://dashscope.aliyuncs.com/compatible-mode/v1` | `qwen3.7-flash` | 输入 $0.028 / 输出 $0.11 每百万 tokens |
+| 小米 MiMo | `https://api.xiaomimimo.com/v1` | `mimo-v2.5` | 默认开启思考，建议 `AI_THINKING=disabled` |
+| SiliconFlow | `https://api.siliconflow.com/v1` | 例如 `Qwen/Qwen3.5-9B` | 聚合平台，模型前缀为「厂商/模型名」 |
+| DeepSeek | `https://api.deepseek.com` | `deepseek-v4-flash` | 默认值，无需额外配置 |
+
+可以在 Supabase Dashboard 的 **Edge Functions > Secrets** 中直接修改这些值，也可以使用 CLI：
+
+```sh
+supabase secrets set AI_API_BASE_URL=https://open.bigmodel.cn/api/paas/v4 AI_API_KEY=your_provider_api_key AI_MODEL=glm-4.7-flash AI_THINKING=disabled
+```
+
+修改 Secrets 后不需要重新部署 Edge Functions。所选模型需要支持 OpenAI 风格的 Chat Completions 和 `response_format: { "type": "json_object" }`。
 
 ### 开发模式
 

@@ -1,3 +1,5 @@
+import { createAiCompletion, getAiConfig } from '../_shared/ai.ts';
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -54,9 +56,13 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: 'Method not allowed' }, 405);
   }
 
-  const apiKey = Deno.env.get('DEEPSEEK_API_KEY');
-  if (!apiKey) {
-    return jsonResponse({ error: 'DeepSeek API key is not configured' }, 500);
+  let aiConfig: ReturnType<typeof getAiConfig>;
+  try {
+    aiConfig = getAiConfig();
+  } catch (error) {
+    return jsonResponse({
+      error: error instanceof Error ? error.message : 'AI configuration is invalid',
+    }, 500);
   }
 
   let body: YearSummaryRequest;
@@ -70,47 +76,39 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: 'Invalid annual summary payload' }, 400);
   }
 
-  const response = await fetch('https://api.deepseek.com/chat/completions', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: 'deepseek-v4-flash',
-      temperature: 0.7,
-      response_format: { type: 'json_object' },
-      messages: [
-        {
-          role: 'system',
-          content: 'You are a careful annual review writer. Output only valid JSON.',
-        },
-        {
-          role: 'user',
-          content: buildPrompt(body),
-        },
-      ],
-    }),
+  const response = await createAiCompletion(aiConfig, {
+    temperature: 0.7,
+    response_format: { type: 'json_object' },
+    messages: [
+      {
+        role: 'system',
+        content: 'You are a careful annual review writer. Output only valid JSON.',
+      },
+      {
+        role: 'user',
+        content: buildPrompt(body),
+      },
+    ],
   });
 
   if (!response.ok) {
     const errorText = await response.text();
-    return jsonResponse({ error: `DeepSeek request failed: ${errorText}` }, response.status);
+    return jsonResponse({ error: `AI request failed: ${errorText}` }, response.status);
   }
 
   const result = await response.json();
   const content = result?.choices?.[0]?.message?.content;
   if (typeof content !== 'string') {
-    return jsonResponse({ error: 'DeepSeek returned an empty response' }, 502);
+    return jsonResponse({ error: 'AI provider returned an empty response' }, 502);
   }
 
   try {
     const summary = JSON.parse(content);
     if (!isValidSummary(summary)) {
-      return jsonResponse({ error: 'DeepSeek returned an invalid summary shape' }, 502);
+      return jsonResponse({ error: 'AI provider returned an invalid summary shape' }, 502);
     }
     return jsonResponse({ data: summary });
   } catch {
-    return jsonResponse({ error: 'DeepSeek returned invalid JSON' }, 502);
+    return jsonResponse({ error: 'AI provider returned invalid JSON' }, 502);
   }
 });
