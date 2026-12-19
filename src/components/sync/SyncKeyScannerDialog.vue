@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Modal from '../ui/Modal.vue';
 import { nextTick, onBeforeUnmount, shallowRef, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { IScannerControls } from '@zxing/browser';
@@ -106,11 +107,10 @@ onBeforeUnmount(stopScanner);
 </script>
 
 <template>
-  <el-dialog
+  <Modal
     :model-value="props.modelValue"
     :title="t('sync.scanQrCode')"
     width="min(92%, 420px)"
-    align-center
     @update:model-value="emit('update:modelValue', $event)"
   >
     <div class="sync-key-scanner">
@@ -119,14 +119,14 @@ onBeforeUnmount(stopScanner);
         <div v-if="isScanning" class="scanner-corners" aria-hidden="true" />
       </div>
 
-      <el-text v-if="errorText" type="danger" size="small">
+      <p v-if="errorText" class="error small" role="alert">
         {{ errorText }}
-      </el-text>
-      <el-text v-else type="info" size="small">
+      </p>
+      <p v-else class="muted small">
         {{ t('sync.scanQrHint') }}
-      </el-text>
+      </p>
     </div>
-  </el-dialog>
+  </Modal>
 </template>
 
 <style scoped>

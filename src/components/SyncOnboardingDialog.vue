@@ -1,225 +1,120 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import InputText from '@/volt/InputText.vue';
+import Button from '@/volt/Button.vue';
+import SecondaryButton from '@/volt/SecondaryButton.vue';
+import { computed, shallowRef } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { ElMessage, ElMessageBox } from 'element-plus';
-import { DocumentCopy } from '@element-plus/icons-vue';
-import QrcodeVue from 'qrcode.vue';
+import { Cloud, KeyRound, ScanLine } from '@lucide/vue';
+import { notify, askConfirmation } from './ui/feedback';
 import { useSettingsStore } from '@/stores/settings';
 import { useSync } from '@/composables/useSync';
-import SyncKeyScannerDialog from '@/components/sync/SyncKeyScannerDialog.vue';
-import { encodeSyncKeyQrValue, isValidSyncKey } from '@/utils/syncKey';
-
-const props = defineProps<{
-  modelValue: boolean;
-}>();
-
-const emit = defineEmits<{
-  'update:modelValue': [value: boolean];
-}>();
-
+import { isValidSyncKey } from '@/utils/syncKey';
+import SyncKeyScannerDialog from './sync/SyncKeyScannerDialog.vue';
+import KeyCard from './sync/KeyCard.vue';
+import Modal from './ui/Modal.vue';
+const open = defineModel<boolean>({ required: true });
 const { t } = useI18n();
-const settingsStore = useSettingsStore();
+const settings = useSettingsStore();
 const sync = useSync();
+const inputKey = shallowRef('');
+const mode = shallowRef<'choice' | 'existing' | 'created'>('choice');
+const busy = shallowRef(false);
+const scan = shallowRef(false);
+const valid = computed(() => isValidSyncKey(inputKey.value));
 
-const SYNC_ONBOARDING_SKIPPED_KEY = 'syncOnboardingSkipped';
-
-const inputKey = ref('');
-const mode = ref<'choice' | 'existing' | 'created'>('choice');
-const isWorking = ref(false);
-const isScannerVisible = ref(false);
-
-const isValidKey = computed(() => isValidSyncKey(inputKey.value));
-const generatedQrValue = computed(() => (
-  settingsStore.syncKey ? encodeSyncKeyQrValue(settingsStore.syncKey) : ''
-));
-
-function closeDialog() {
-  emit('update:modelValue', false);
-}
-
-async function createNewKey() {
-  if (isWorking.value) return;
-  try {
-    await ElMessageBox.confirm(
-      t('sync.confirmGenerateKey'),
-      t('sync.generateKey'),
-      {
-        confirmButtonText: t('common.confirm'),
-        cancelButtonText: t('common.cancel'),
-        type: 'warning',
-      },
-    );
-  } catch {
+async function connect(create: boolean) {
+  if (busy.value || (!create && !valid.value)) return;
+  if (create && !(await askConfirmation(t('sync.generateKey'), t('sync.confirmGenerateKey'))))
     return;
-  }
-
-  isWorking.value = true;
-  settingsStore.syncKey = sync.generateSyncKey();
+  busy.value = true;
+  const previous = settings.syncKey;
+  settings.syncKey = create ? sync.generateSyncKey() : inputKey.value;
   try {
-    await sync.push();
-    mode.value = 'created';
-    ElMessage.success(t('sync.syncSuccess'));
+    if (create) {
+      await sync.push();
+      mode.value = 'created';
+    } else {
+      await sync.pull();
+      open.value = false;
+    }
+    notify.success(t('sync.syncSuccess'));
   } catch (error) {
-    ElMessage.error(sync.getSyncErrorMessage(error));
+    settings.syncKey = previous;
+    notify.error(sync.getSyncErrorMessage(error));
   } finally {
-    isWorking.value = false;
+    busy.value = false;
   }
 }
-
-async function useExistingKey() {
-  if (!isValidKey.value || isWorking.value) return;
-  isWorking.value = true;
-  settingsStore.syncKey = inputKey.value;
-  try {
-    await sync.pull();
-    ElMessage.success(t('sync.syncSuccess'));
-    closeDialog();
-  } catch (error) {
-    settingsStore.syncKey = null;
-    ElMessage.error(sync.getSyncErrorMessage(error));
-  } finally {
-    isWorking.value = false;
-  }
-}
-
-function skipSync() {
-  localStorage.setItem(SYNC_ONBOARDING_SKIPPED_KEY, 'true');
-  closeDialog();
-}
-
-async function copyKey() {
-  if (!settingsStore.syncKey) return;
-  try {
-    await navigator.clipboard.writeText(settingsStore.syncKey);
-    ElMessage.success(t('sync.copySuccess'));
-  } catch {
-    ElMessage.error(t('sync.copyFailed'));
-  }
-}
-
-async function useScannedKey(syncKey: string) {
-  inputKey.value = syncKey;
-  await useExistingKey();
+function skip() {
+  localStorage.setItem('syncOnboardingSkipped', 'true');
+  open.value = false;
 }
 </script>
-
 <template>
-  <el-dialog
-    :model-value="props.modelValue"
-    :title="t('syncOnboarding.title')"
-    width="min(92%, 420px)"
-    align-center
-    :close-on-click-modal="false"
-    :close-on-press-escape="false"
-    :show-close="false"
-  >
-    <div class="sync-onboarding">
-      <p class="sync-onboarding-description">
-        {{ t('syncOnboarding.description') }}
-      </p>
-
+  <Modal v-model="open" :title="t('syncOnboarding.title')" width="414px" locked>
+    <div class="stack">
       <template v-if="mode === 'choice'">
-        <el-button type="primary" class="sync-option" :loading="isWorking" @click="createNewKey">
-          {{ t('syncOnboarding.createNewKey') }}
-        </el-button>
-        <el-button plain class="sync-option" @click="mode = 'existing'">
+        <div class="welcome"><Cloud /></div>
+        <p class="muted">{{ t('syncOnboarding.description') }}</p>
+        <Button :disabled="busy" :loading="busy" @click="connect(true)">
+          <KeyRound />{{ t('syncOnboarding.createNewKey') }}
+        </Button>
+        <SecondaryButton outlined :disabled="busy" @click="mode = 'existing'">
           {{ t('syncOnboarding.useExistingKey') }}
-        </el-button>
-        <el-button link class="skip-btn" @click="skipSync">
+        </SecondaryButton>
+        <SecondaryButton variant="text" :disabled="busy" @click="skip">
           {{ t('syncOnboarding.skip') }}
-        </el-button>
+        </SecondaryButton>
       </template>
-
       <template v-else-if="mode === 'existing'">
-        <p class="sync-onboarding-hint">
-          {{ t('syncOnboarding.existingDescription') }}
-        </p>
-        <el-input
-          v-model="inputKey"
+        <p class="muted">{{ t('syncOnboarding.existingDescription') }}</p>
+        <InputText
+          v-model.trim="inputKey"
+          class="field"
+          :aria-label="t('sync.syncKey')"
           :placeholder="t('sync.enterKeyPlaceholder')"
-          clearable
           maxlength="32"
+          :disabled="busy"
+          @keydown.enter="connect(false)"
         />
-        <div class="sync-onboarding-actions">
-          <el-button text @click="mode = 'choice'">
-            {{ t('common.cancel') }}
-          </el-button>
-          <el-button plain @click="isScannerVisible = true">
-            {{ t('sync.scanQrCode') }}
-          </el-button>
-          <el-button type="primary" :disabled="!isValidKey" :loading="isWorking" @click="useExistingKey">
-            {{ t('common.confirm') }}
-          </el-button>
-        </div>
-      </template>
-
-      <template v-else>
-        <p class="sync-onboarding-hint">
-          {{ t('syncOnboarding.generatedDescription') }}
-        </p>
-        <div class="qr-card">
-          <QrcodeVue :value="generatedQrValue" :size="200" level="H" render-as="svg" />
-        </div>
-        <el-alert
-          :title="t('sync.qrSecurityWarning')"
-          type="warning"
-          :closable="false"
-          show-icon
-        />
-        <el-input :model-value="settingsStore.syncKey" readonly>
-          <template #append>
-            <el-button @click="copyKey">
-              <el-icon><DocumentCopy /></el-icon>
-            </el-button>
-          </template>
-        </el-input>
-        <el-button type="primary" class="sync-option" @click="closeDialog">
+        <Button :disabled="busy || !valid" :loading="busy" @click="connect(false)">
           {{ t('common.confirm') }}
-        </el-button>
+        </Button>
+        <SecondaryButton outlined :disabled="busy" @click="scan = true">
+          <ScanLine />{{ t('sync.scanQrCode') }}
+        </SecondaryButton>
+        <SecondaryButton variant="text" :disabled="busy" @click="mode = 'choice'">
+          {{ t('common.cancel') }}
+        </SecondaryButton>
+      </template>
+      <template v-else>
+        <p class="muted">{{ t('syncOnboarding.generatedDescription') }}</p>
+        <KeyCard :sync-key="settings.syncKey || ''" />
+        <Button @click="open = false">{{ t('common.confirm') }}</Button>
       </template>
     </div>
-  </el-dialog>
-
-  <SyncKeyScannerDialog v-model="isScannerVisible" @scanned="useScannedKey" />
+  </Modal>
+  <SyncKeyScannerDialog
+    v-model="scan"
+    @scanned="
+      inputKey = $event;
+      connect(false);
+    "
+  />
 </template>
-
 <style scoped>
-.sync-onboarding {
-  display: flex;
-  flex-direction: column;
-  gap: 0.875rem;
+.welcome {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  background: var(--accent-soft);
 }
-
-.sync-onboarding-description,
-.sync-onboarding-hint {
-  margin: 0;
-  color: var(--el-text-color-secondary);
-  line-height: 1.6;
-  font-size: 0.9rem;
-}
-
-.sync-option {
-  width: 100%;
-  margin-left: 0 !important;
-}
-
-.skip-btn {
-  align-self: center;
-}
-
-.sync-onboarding-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.5rem;
-}
-
-.qr-card {
-  display: flex;
-  justify-content: center;
-  padding: 1rem;
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 12px;
-  background-color: #ffffff;
+.welcome .lucide {
+  width: 30px;
+  height: 30px;
+  color: var(--accent);
+  stroke-width: 1.4;
 }
 </style>

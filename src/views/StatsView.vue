@@ -1,35 +1,18 @@
 <script setup lang="ts">
-import {
-  computed,
-  defineAsyncComponent,
-  onMounted,
-  onUnmounted,
-  ref,
-} from 'vue';
+import { computed, defineAsyncComponent, shallowRef } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useMediaQuery } from '@vueuse/core';
+import { BookMarked, ChartNoAxesColumn, ArrowUpRight } from '@lucide/vue';
 import { useStats } from '@/composables/useStats';
 import { useDesktopAppOffset } from '@/composables/useDesktopAppOffset';
-import { Icon } from '@iconify/vue';
-
-const StatCard = defineAsyncComponent(
-  () => import('@/components/stats/StatCard.vue'),
-);
-const TypeDistribution = defineAsyncComponent(
-  () => import('@/components/stats/TypeDistribution.vue'),
-);
-const StatusRing = defineAsyncComponent(
-  () => import('@/components/stats/StatusRing.vue'),
-);
-const YearHeatmap = defineAsyncComponent(
-  () => import('@/components/stats/YearHeatmap.vue'),
-);
-const YearSummaryDialog = defineAsyncComponent(
-  () => import('@/components/stats/YearSummaryDialog.vue'),
-);
+import StatCard from '@/components/stats/StatCard.vue';
+import StatusRing from '@/components/stats/StatusRing.vue';
+import TypeDistribution from '@/components/stats/TypeDistribution.vue';
+import YearHeatmap from '@/components/stats/YearHeatmap.vue';
+import Modal from '@/components/ui/Modal.vue';
 const YearSummaryPanel = defineAsyncComponent(
   () => import('@/components/stats/YearSummaryPanel.vue'),
 );
-
 const { t } = useI18n();
 const {
   totalCount,
@@ -42,204 +25,118 @@ const {
   yearHeatmapData,
   years,
 } = useStats();
-
-const showSummary = ref(false);
-const summaryYear = ref(new Date().getFullYear());
-const viewportWidth = ref(window.innerWidth);
-const isDesktopReview = computed(
-  () => viewportWidth.value >= 1032 && totalCount.value > 0,
-);
+const desktop = useMediaQuery('(min-width: 1032px)');
+const open = shallowRef(false);
 const { offsetX } = useDesktopAppOffset();
-const STATS_SIDE_PANEL_MIN_WIDTH = 280;
-const STATS_SIDE_PANEL_MAX_WIDTH = 420;
-const APP_RIGHT_SIDE_LEFT_OFFSET = 372;
-const DESKTOP_SAFE_PADDING = 8;
-const sidePanelStyle = computed(() => {
-  const preferredLeft =
-    viewportWidth.value / 2 + offsetX.value + APP_RIGHT_SIDE_LEFT_OFFSET;
-  const availableWidth =
-    viewportWidth.value - preferredLeft - DESKTOP_SAFE_PADDING;
-  const panelWidth = Math.min(
-    STATS_SIDE_PANEL_MAX_WIDTH,
-    Math.max(STATS_SIDE_PANEL_MIN_WIDTH, availableWidth),
-  );
-  const left = Math.min(
-    preferredLeft,
-    viewportWidth.value - panelWidth - DESKTOP_SAFE_PADDING,
-  );
-  return {
-    left: `${Math.max(DESKTOP_SAFE_PADDING, left)}px`,
-    top: '60px',
-    width: `${panelWidth}px`,
-  };
-});
-
-function handleResize() {
-  viewportWidth.value = window.innerWidth;
-}
-
-onMounted(() => window.addEventListener('resize', handleResize));
-onUnmounted(() => window.removeEventListener('resize', handleResize));
-
-function openSummary() {
-  summaryYear.value = new Date().getFullYear();
-  showSummary.value = true;
-}
+const year = new Date().getFullYear();
+const sideStyle = computed(() => ({ '--edge': 'calc(50vw + ' + (offsetX.value + 372) + 'px)' }));
 </script>
-
 <template>
   <header class="action-bar">
-    <span class="action-bar-title">{{ t('stats.title') }}</span>
-    <el-button
-      v-if="!isDesktopReview"
-      class="summary-btn"
-      type="warning"
-      size="small"
-      plain
-      :disabled="totalCount === 0"
-      @click="openSummary"
-    >
-      <Icon icon="mdi:calendar-star" width="14" />
-      <span>{{ t('yearSummary.title') }}</span>
-    </el-button>
+    <h1>{{ t('stats.title') }}</h1>
+    <button v-if="!desktop && totalCount" class="btn soft" @click="open = true">
+      <BookMarked />{{ t('yearSummary.title') }}
+    </button>
   </header>
-
-  <YearSummaryDialog v-model="showSummary" :initial-year="summaryYear" />
-
-  <div class="stats-content">
-    <div v-if="totalCount === 0" class="empty-state">
-      <el-empty :description="t('stats.noData')">
-        <template #image>
-          <Icon
-            icon="mdi:chart-bar"
-            width="64"
-            style="color: var(--el-text-color-placeholder)"
-          />
-        </template>
-      </el-empty>
+  <div class="page stack">
+    <div v-if="!totalCount" class="panel stack blank">
+      <ChartNoAxesColumn />
+      <h3>{{ t('stats.noData') }}</h3>
+      <RouterLink class="btn primary" to="/timeline"
+        >{{ t('timeline.title') }}<ArrowUpRight
+      /></RouterLink>
     </div>
-
     <template v-else>
-      <div class="stats-section overview-cards">
-        <StatCard
-          :label="t('stats.totalEntries')"
-          :value="totalCount"
-          type="primary"
-        />
-        <StatCard
-          :label="t('stats.completed')"
-          :value="completedCount"
-          type="success"
-        />
-        <StatCard
-          :label="t('stats.completionRate')"
-          :value="completionRate"
-          type="warning"
-          suffix="%"
-        />
-      </div>
-
-      <div class="stats-section additional-cards">
-        <StatCard
-          :label="t('stats.inProgress')"
-          :value="inProgressCount"
-          type="primary"
-        />
-        <StatCard
-          :label="t('stats.totalMonths')"
-          :value="totalMonthsWithEntries"
-          type="info"
-        />
-      </div>
-
-      <div class="stats-section ring-row">
-        <div class="ring-col">
-          <TypeDistribution :type-stats="typeStats" />
+      <section class="overview">
+        <div class="rate">
+          <p>{{ t('stats.completionRate') }}</p>
+          <strong>{{ completionRate }}<small>%</small></strong>
         </div>
-        <div class="ring-col">
-          <StatusRing :status-stats="statusStats" :total-count="totalCount" />
+        <div class="metrics">
+          <StatCard :label="t('stats.totalEntries')" :value="totalCount" />
+          <StatCard :label="t('stats.completed')" :value="completedCount" />
+          <StatCard :label="t('stats.inProgress')" :value="inProgressCount" />
+          <StatCard :label="t('stats.totalMonths')" :value="totalMonthsWithEntries" />
         </div>
+      </section>
+      <div class="charts">
+        <TypeDistribution :type-stats="typeStats" />
+        <StatusRing :status-stats="statusStats" :total-count="totalCount" />
       </div>
-
-      <div class="stats-section">
-        <YearHeatmap :heatmap-data="yearHeatmapData" :years="years" />
-      </div>
+      <YearHeatmap :heatmap-data="yearHeatmapData" :years="years" />
+      <Teleport v-if="desktop" to="body">
+        <aside class="floating review" :style="sideStyle">
+          <YearSummaryPanel :initial-year="year" />
+        </aside>
+      </Teleport>
+      <Modal v-else v-model="open" :title="t('yearSummary.title')">
+        <YearSummaryPanel :initial-year="year" embedded />
+      </Modal>
     </template>
   </div>
-
-  <Teleport to="body">
-    <YearSummaryPanel
-      v-if="isDesktopReview"
-      class="year-summary-side-floating"
-      :style="sidePanelStyle"
-      :initial-year="summaryYear"
-    />
-  </Teleport>
 </template>
-
 <style scoped>
-.summary-btn {
-  margin-left: auto;
-  border-radius: 999px;
-  padding: 2px 10px;
-  font-size: 0.75rem;
-  gap: 4px;
-}
-
-.stats-content {
-  padding: 1rem;
-}
-
-.stats-section {
-  margin-top: 0.75rem;
-}
-
-.overview-cards {
-  display: flex;
-  gap: 0.75rem;
-}
-
-.additional-cards {
-  display: flex;
-  gap: 0.75rem;
-}
-
-.additional-cards > :deep(.stat-card) {
-  max-width: 50%;
-}
-
-.empty-state {
-  display: flex;
-  justify-content: center;
+.blank {
+  padding: 60px 20px;
+  text-align: center;
   align-items: center;
-  min-height: 40vh;
 }
-
-.ring-row {
+.blank > svg {
+  width: 50px;
+  height: 50px;
+  color: var(--accent);
+}
+.overview {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.rate {
   display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 22px;
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  font-size: 14px;
 }
-
-@media (min-width: 600px) {
-  .ring-row {
-    flex-direction: row;
-  }
-  .ring-col {
-    flex: 1;
-    min-width: 0;
-  }
+.rate strong {
+  font-size: 32px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 }
-
-.year-summary-side-floating {
+.rate small {
+  font-size: 18px;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 18px 4px;
+}
+.charts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.review {
   position: fixed;
-  z-index: 1100;
-  height: auto;
-  max-height: calc(var(--app-height, 100dvh) - 128px);
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--el-bg-color) 92%, transparent);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-  backdrop-filter: blur(10px);
+  z-index: 40;
+  top: 90px;
+  width: clamp(294px, calc(100vw - var(--edge) - 12px), 372px);
+  left: min(var(--edge), calc(100vw - 306px));
+  max-height: calc(100dvh - 110px);
+  overflow: auto;
+  padding: 16px;
+}
+@media (max-width: 670px) {
+  .charts {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 374px) {
+  .metrics {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 14px;
+  }
 }
 </style>

@@ -2,6 +2,7 @@ import { defineStore } from "pinia";
 import { useDark } from "@vueuse/core";
 import i18n from "@/i18n";
 import { isValidSyncKey } from "@/utils/syncKey";
+import { defaultTheme, isTheme } from "@/types/theme";
 
 const supportedLanguages = ["zh-CN", "en-US"] as const;
 
@@ -19,7 +20,9 @@ function isSupportedLanguage(value: unknown): value is (typeof supportedLanguage
 export const useSettingsStore = defineStore("settings", {
   state: () => ({
     isDark: useDark(),
+    theme: defaultTheme,
     language: "zh-CN",
+    planLayout: "tags" as "tags" | "list",
     expandAll: false,
     autoSchedulePrompt: "",
     syncKey: null as string | null,
@@ -29,7 +32,6 @@ export const useSettingsStore = defineStore("settings", {
     init() {
       this.$subscribe((_, state) => {
         localStorage.setItem("settings", JSON.stringify(state));
-        document.documentElement.classList.toggle("dark", state.isDark);
       });
       const saved = localStorage.getItem("settings");
       if (saved) {
@@ -38,7 +40,9 @@ export const useSettingsStore = defineStore("settings", {
           if (!isRecord(settings)) return;
 
           this.isDark = typeof settings.isDark === "boolean" ? settings.isDark : this.isDark;
+          this.theme = isTheme(settings.theme) ? settings.theme : defaultTheme;
           this.language = isSupportedLanguage(settings.language) ? settings.language : "zh-CN";
+          this.planLayout = settings.planLayout === "list" ? "list" : "tags";
           this.expandAll = typeof settings.expandAll === "boolean" ? settings.expandAll : false;
           this.autoSchedulePrompt = typeof settings.autoSchedulePrompt === "string" ? settings.autoSchedulePrompt : "";
           this.syncKey = isValidSyncKey(settings.syncKey) ? settings.syncKey : null;
@@ -46,7 +50,6 @@ export const useSettingsStore = defineStore("settings", {
           console.error("Error loading settings:", err);
         }
       }
-      document.documentElement.classList.toggle("dark", this.isDark);
       i18n.global.locale.value = this.language as "zh-CN" | "en-US";
     },
     setLanguage(lang: string) {

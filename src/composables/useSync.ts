@@ -1,6 +1,6 @@
 import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { ElMessage } from 'element-plus';
+import { notify } from '@/components/ui/feedback';
 import { useSettingsStore } from '@/stores/settings';
 import { useTimelineStore } from '@/stores/timeline';
 import { dataService, type ExportData } from '@/services/dataService';
@@ -145,7 +145,7 @@ export function useSync() {
       if (remoteTime > localTime) {
         applyTimelineData(remoteData);
         recordSyncTime();
-        ElMessage.success(t('sync.restoredFromCloud'));
+        notify.success(t('sync.restoredFromCloud'));
         return true;
       }
 
@@ -205,7 +205,7 @@ export function useSync() {
     try {
       await pull();
     } catch (error) {
-      ElMessage.warning(getSyncErrorMessage(error));
+      notify.warning(getSyncErrorMessage(error));
     }
   }
 
@@ -227,14 +227,14 @@ export function useSync() {
 
   async function manualSync(): Promise<void> {
     if (!settingsStore.syncKey) {
-      ElMessage.warning(t('sync.noKey'));
+      notify.warning(t('sync.noKey'));
       return;
     }
     try {
       await pull();
-      ElMessage.success(t('sync.syncSuccess'));
+      notify.success(t('sync.syncSuccess'));
     } catch (error) {
-      ElMessage.error(getSyncErrorMessage(error));
+      notify.error(getSyncErrorMessage(error));
     }
   }
 

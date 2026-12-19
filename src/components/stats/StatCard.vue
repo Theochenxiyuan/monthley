@@ -1,68 +1,33 @@
 <script setup lang="ts">
-defineProps<{
-  label: string;
-  value: string | number;
-  type?: 'primary' | 'success' | 'warning' | 'info';
-  suffix?: string;
-}>();
+defineProps<{ label: string; value: number }>();
 </script>
-
 <template>
-  <div class="stat-card" :class="type || 'primary'">
-    <div class="stat-value">
-      {{ value }}<span v-if="suffix" class="stat-suffix">{{ suffix }}</span>
-    </div>
-    <div class="stat-label">{{ label }}</div>
+  <div class="metric">
+    <strong>{{ value }}</strong><span>{{ label }}</span>
   </div>
 </template>
-
 <style scoped>
-.stat-card {
-  flex: 1;
-  min-width: 0;
+.metric {
+  display: grid;
   text-align: center;
-  padding: 1rem 0.5rem;
-  border-radius: 10px;
-  background-color: var(--el-fill-color-light);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.stat-card:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-}
-
-.stat-value {
-  font-size: 1.75rem;
-  font-weight: 700;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
   line-height: 1.2;
+  padding: 0 3px;
 }
-
-.stat-card.primary .stat-value {
-  color: var(--el-color-primary);
+.metric + .metric {
+  border-left: 1px solid var(--line);
 }
-
-.stat-card.success .stat-value {
-  color: var(--el-color-success);
+.metric strong {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink);
 }
-
-.stat-card.warning .stat-value {
-  color: var(--el-color-warning);
-}
-
-.stat-card.info .stat-value {
-  color: var(--el-color-info);
-}
-
-.stat-suffix {
-  font-size: 0.875rem;
-  font-weight: 400;
-  margin-left: 2px;
-}
-
-.stat-label {
-  font-size: 0.8rem;
-  color: var(--el-text-color-secondary);
-  margin-top: 0.25rem;
+@media (max-width: 540px) {
+  .metric {
+    font-size: 12px;
+  }
 }
 </style>

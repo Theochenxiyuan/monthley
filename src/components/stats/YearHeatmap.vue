@@ -1,236 +1,192 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue';
+import { onClickOutside, onKeyStroke, useResizeObserver } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import type { YearHeatmapCell } from '@/composables/useStats';
+import { formatMonth } from '@/utils/dateFormatter';
 
-const props = defineProps<{
-  heatmapData: YearHeatmapCell[];
-  years: number[];
-}>();
-
+const props = defineProps<{ heatmapData: YearHeatmapCell[]; years: number[] }>();
 const { t, locale } = useI18n();
-
-const maxCount = computed(() =>
-  Math.max(...props.heatmapData.map((c) => c.count), 1),
+const monthSuffix = computed(() => (locale.value === 'zh-CN' ? t('timeline.month') : ''));
+const cells = computed(() => {
+  const max = Math.max(1, ...props.heatmapData.map((cell) => cell.count));
+  return props.heatmapData.map((cell, index) => ({
+    index,
+    key: cell.label,
+    level: Math.ceil((cell.count / max) * 4),
+    detail: t('stats.heatmapDetail', { month: formatMonth(cell), count: cell.count }, cell.count),
+  }));
+});
+const rows = computed(() =>
+  props.years.map((year, i) => ({ year, cells: cells.value.slice(i * 12, i * 12 + 12) })),
 );
 
-const monthLabels = computed(() => {
-  const labels = [];
-  for (let i = 1; i <= 12; i++) {
-    labels.push(
-      new Intl.DateTimeFormat(locale.value === 'zh-CN' ? 'zh-CN' : 'en-US', {
-        month: 'short',
-      }).format(new Date(2000, i - 1, 1)),
-    );
-  }
-  return labels;
-});
+const grid = useTemplateRef('grid');
+const tooltip = useTemplateRef('tooltip');
+const active = shallowRef<number>();
+const tabStop = shallowRef(0);
 
-function getColorClass(count: number): string {
-  if (count === 0) return 'heat-0';
-  const ratio = count / maxCount.value;
-  if (ratio <= 0.25) return 'heat-1';
-  if (ratio <= 0.5) return 'heat-2';
-  if (ratio <= 0.75) return 'heat-3';
-  return 'heat-4';
+async function show(event: Event, index: number) {
+  const target = event.currentTarget as HTMLButtonElement;
+  if (event.type === 'focus') tabStop.value = index;
+  active.value = index;
+  await nextTick();
+  if (!tooltip.value || !grid.value || active.value !== index) return;
+  const center = target.offsetLeft + target.offsetWidth / 2;
+  const width = tooltip.value.offsetWidth;
+  const left = Math.max(0, Math.min(center - width / 2, grid.value.clientWidth - width));
+  tooltip.value.style.left = left + 'px';
+  tooltip.value.style.top = target.offsetTop + 'px';
 }
+function hide() {
+  active.value = undefined;
+}
+watch(cells, () => {
+  hide();
+  if (tabStop.value >= cells.value.length) tabStop.value = 0;
+});
+onClickOutside(grid, hide);
+onKeyStroke('Escape', hide);
+useResizeObserver(grid, hide);
 
-function getTooltip(cell: YearHeatmapCell): string {
-  if (cell.count === 0) {
-    return `${cell.label}: ${t('stats.noEntries')}`;
-  }
-  return `${cell.label}: ${cell.count} ${t('unit.count')}`;
+function navigate(event: KeyboardEvent) {
+  const steps: Record<string, number> = {
+    ArrowLeft: -1,
+    ArrowRight: 1,
+    ArrowUp: -12,
+    ArrowDown: 12,
+  };
+  const step = steps[event.key];
+  if (!step) return;
+  event.preventDefault();
+  grid.value?.querySelectorAll('button')[tabStop.value + step]?.focus();
 }
 </script>
-
 <template>
-  <div class="year-heatmap">
-    <h4 class="section-title">{{ t('stats.yearHeatmap') }}</h4>
-
-    <div v-if="years.length === 0" class="empty-hint">
-      <el-text type="info" size="small">{{ t('stats.noData') }}</el-text>
-    </div>
-
-    <div v-else class="heatmap-grid">
-      <div class="heatmap-header">
-        <span class="year-label-spacer"></span>
-        <div class="heatmap-cell-row">
-          <span v-for="(label, i) in monthLabels" :key="i" class="month-label">
-            {{ i % 2 === 0 ? label : '' }}
-          </span>
-        </div>
-      </div>
-      <div class="heatmap-rows">
-        <div v-for="year in years" :key="year" class="heatmap-row">
-          <span class="year-label">{{ year }}</span>
-          <div class="heatmap-cell-row">
-            <div
-              v-for="month in 12"
-              :key="month"
-              class="heatmap-cell"
-              :class="
-                getColorClass(
-                  heatmapData.find(
-                    (c) => c.year === year && c.month === month,
-                  )?.count || 0,
-                )
-              "
-              :title="
-                getTooltip(
-                  heatmapData.find(
-                    (c) => c.year === year && c.month === month,
-                  ) || { year, month, count: 0, label: `${year}-${String(month).padStart(2, '0')}` },
-                )
-              "
-            />
-          </div>
-        </div>
-      </div>
-      <div class="heatmap-legend">
-        <span class="legend-label">{{ t('stats.less') }}</span>
-        <span class="heatmap-cell heat-0" />
-        <span class="heatmap-cell heat-1" />
-        <span class="heatmap-cell heat-2" />
-        <span class="heatmap-cell heat-3" />
-        <span class="heatmap-cell heat-4" />
-        <span class="legend-label">{{ t('stats.more') }}</span>
+  <section class="panel stack">
+    <div class="between">
+      <h3>{{ t('stats.yearHeatmap') }}</h3>
+      <div class="legend">
+        {{ t('stats.less') }}<i v-for="n in 5" :key="n" :class="'level-' + (n - 1)" />{{
+          t('stats.more')
+        }}
       </div>
     </div>
-  </div>
+    <div
+      ref="grid"
+      class="grid"
+      role="group"
+      :aria-label="t('stats.yearHeatmap')"
+      @keydown="navigate"
+    >
+      <div class="months">
+        <span /><span v-for="n in 12" :key="n">{{ n }}{{ monthSuffix }}</span>
+      </div>
+      <div v-for="row in rows" :key="row.year" class="months">
+        <span>{{ row.year }}</span>
+        <button
+          v-for="cell in row.cells"
+          :key="cell.key"
+          type="button"
+          class="cell"
+          :class="['level-' + cell.level, { active: active === cell.index }]"
+          :aria-label="cell.detail"
+          :tabindex="tabStop === cell.index ? 0 : -1"
+          @pointerenter="$event.pointerType === 'mouse' && show($event, cell.index)"
+          @pointerleave="$event.pointerType === 'mouse' && hide()"
+          @click="show($event, cell.index)"
+          @focus="show($event, cell.index)"
+          @blur="active === cell.index && hide()"
+        />
+      </div>
+      <span v-if="active !== undefined" ref="tooltip" role="tooltip" class="heatmap-tip">
+        {{ cells[active]?.detail }}
+      </span>
+    </div>
+  </section>
 </template>
-
 <style scoped>
-.year-heatmap {
-  background-color: var(--el-fill-color-light);
-  border-radius: 10px;
-  padding: 1rem;
-}
-
-.section-title {
-  margin: 0 0 0.75rem 0;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--el-border-color-lighter);
-  font-size: 0.9rem;
-  color: var(--el-text-color-regular);
-  font-weight: 600;
-}
-
-.empty-hint {
-  text-align: center;
-  padding: 1rem 0;
-}
-
-.heatmap-grid {
-  overflow-x: auto;
-}
-
-.heatmap-header {
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  margin-bottom: 4px;
-}
-
-.year-label-spacer {
-  width: 2.5rem;
-  flex-shrink: 0;
-}
-
-.heatmap-cell-row {
+.legend,
+.grid {
   display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  gap: 3px;
-  flex: 1;
-  min-width: 0;
-}
-
-.month-label {
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
   text-align: center;
-  font-size: 0.65rem;
-  color: var(--el-text-color-placeholder);
-  overflow: hidden;
-  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
-
-.heatmap-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.heatmap-row {
+.legend {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
-
-.year-label {
-  font-size: 0.75rem;
-  color: var(--el-text-color-secondary);
-  width: 2.5rem;
-  text-align: right;
-  flex-shrink: 0;
-}
-
-.heatmap-cell {
-  aspect-ratio: 1;
-  border-radius: 3px;
-}
-
-.heat-0 {
-  background-color: var(--el-fill-color);
-}
-
-.heat-1 {
-  background-color: var(--el-color-primary-light-7);
-}
-
-.heat-2 {
-  background-color: var(--el-color-primary-light-5);
-}
-
-.heat-3 {
-  background-color: var(--el-color-primary-light-3);
-}
-
-.heat-4 {
-  background-color: var(--el-color-primary);
-}
-
-.heatmap-legend {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 3px;
-  margin-top: 0.75rem;
-}
-
-.heatmap-cell:not(.heatmap-legend .heatmap-cell) {
-  cursor: pointer;
-  filter: brightness(1);
-  transition: filter 0.15s ease, box-shadow 0.15s ease;
-}
-
-.heatmap-cell:not(.heatmap-legend .heatmap-cell):hover {
-  filter: brightness(1.15);
-  box-shadow: 0 0 0 2px var(--el-bg-color);
-  z-index: 1;
+.grid {
   position: relative;
 }
-
-.heatmap-legend .heatmap-cell {
+.legend i {
   width: 12px;
   height: 12px;
-  aspect-ratio: unset;
+  border-radius: 3px;
 }
-
-.heatmap-legend .heatmap-cell:hover {
-  transform: none;
+.months {
+  display: grid;
+  grid-template-columns: 36px repeat(12, minmax(0, 1fr));
+  white-space: nowrap;
+  align-items: center;
+  gap: 4px;
 }
-
-.legend-label {
-  font-size: 0.7rem;
-  color: var(--el-text-color-placeholder);
-  margin: 0 4px;
+.cell {
+  height: 30px;
+  border-radius: 5px;
+}
+.cell.active,
+.cell:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.heatmap-tip {
+  position: absolute;
+  z-index: 1;
+  transform: translateY(calc(-100% - 8px));
+  pointer-events: none;
+  white-space: nowrap;
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: var(--paper);
+  background: var(--ink);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+}
+.level-0 {
+  background: var(--wash);
+}
+.level-1 {
+  background: color-mix(in srgb, var(--accent-strong) 25%, var(--wash));
+}
+.level-2 {
+  background: color-mix(in srgb, var(--accent-strong) 50%, var(--wash));
+}
+.level-3 {
+  background: color-mix(in srgb, var(--accent-strong) 75%, var(--wash));
+}
+.level-4 {
+  background: var(--accent-strong);
+}
+@media (max-width: 480px) {
+  .months {
+    gap: 2px;
+    grid-template-columns: 30px repeat(12, minmax(0, 1fr));
+    font-size: 10px;
+  }
+  .cell {
+    height: 22px;
+    border-radius: 4px;
+  }
+}
+@media (max-width: 390px) {
+  .months:lang(zh) {
+    grid-template-columns: 28px repeat(9, minmax(0, 1fr)) repeat(3, minmax(2.2em, 1fr));
+    gap: 1px;
+  }
 }
 </style>

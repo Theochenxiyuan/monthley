@@ -19,26 +19,40 @@
 - **同步状态** - 顶栏展示同步状态，支持查看本地/云端更新时间并手动同步
 - **首次同步引导** - 首次使用时可创建新密钥、输入已有密钥或仅使用本地存储
 - **数据导入导出** - 支持 JSON 备份与恢复
-- **深色模式** - 支持浅色/深色主题切换
+- **外观主题** 提供五套配色，每套都支持浅色和深色模式
 - **多语言支持** - 中文/英文
 - **PWA 支持** - 可安装为渐进式 Web 应用，移动端支持模拟下拉刷新
 - **桌面增强布局** - 桌面端以居中应用容器展示，并提供右上角快捷设置、同步状态和布局重置按钮；移动端保持全屏体验
 
 ## 技术栈
 
-- **框架**: Vue 3.5.17 (Composition API + `<script setup>`)
+- **框架**: Vue 3.5 (Composition API + `<script setup>`)
 - **构建工具**: Vite 8.0.10
 - **语言**: TypeScript
 - **状态管理**: Pinia 3.0.3
 - **路由**: Vue Router 4.5.1
-- **UI 组件**: Element Plus 2.11.8
+- **界面组件**: Volt、PrimeVue 4.5、Tailwind CSS 4
+- **图标**: Lucide Vue，按需打包
 - **国际化**: Vue I18n 11.2.8 (Composition API mode)
 - **云同步**: Supabase Storage + Web Crypto AES-GCM
 - **日期处理**: date-fns 4.1.0
 - **拖拽**: vuedraggable 4.1.0
-- **动画**: @formkit/auto-animate 0.8.2
+- **动画**: CSS 过渡与拖拽排序动画
 - **图片生成**: html2canvas 1.4.1
 - **PWA**: vite-plugin-pwa 1.3.0
+
+### 界面组件分工
+
+项目在 `src/volt/` 中维护按需引入的 [Volt 组件](https://github.com/primefaces/primevue/tree/4.5.5/apps/volt/volt)，基于 PrimeVue 的无样式模式。主题配色位于 `src/assets/themes.css`，全局样式位于 `src/assets/main.css`，控件样式位于 `src/assets/controls.css`。新增组件时请保留本地样式和中文无障碍标签。
+
+| 界面功能 | 实现 |
+| --- | --- |
+| 弹窗、搜索、筛选 | Dialog、Drawer |
+| 操作确认与提示 | ConfirmDialog、Toast |
+| 计划菜单、同步状态、快捷设置 | Menu、Popover |
+| 类型、进度、偏好、年度回顾 | Select、SelectButton、ToggleSwitch、Tabs |
+| 月份选择 | DatePicker 的月份视图及前后月按钮 |
+| 跨月拖拽、待安排浮窗 | vuedraggable 和原有的窗口定位逻辑 |
 
 ## 快速开始
 
@@ -134,7 +148,7 @@ npm run preview
 
 ### 添加计划
 
-1. 点击时间线页面右上角的「添加」按钮
+1. 点击时间线右上角的「＋」，或在空白的本月卡片直接选类型
 2. 选择活动类型（学/玩/看/读）
 3. 输入计划名称
 4. 选择月份，或选择「暂不安排月份」先放入待安排区
@@ -163,7 +177,8 @@ npm run preview
 - 点击时间线页面的搜索按钮，可按计划名称搜索并跳转到对应月份
 - 搜索跳转会临时展开目标月份并高亮对应条目
 - 点击筛选按钮，可按计划类型和进度筛选
-- 移动端筛选面板从顶部下拉，桌面端保持侧拉面板
+- 搜索从顶部展开，支持 Ctrl / Cmd + K，按回车定位首条结果。当前筛选条件保持不变
+- 移动端筛选面板从顶部展开，桌面端从左侧展开。可多选类型和进度，点击保存后生效
 - 筛选状态下月份会自动展开，方便查看匹配结果
 
 ### 月份折叠与提醒
@@ -177,7 +192,7 @@ npm run preview
 
 - 进入「统计」页面查看总体计划数、完成率、活跃月份、类型分布和状态分布
 - 年度热力图展示每年每月的计划数量
-- 点击统计页顶栏的「年度回顾」按钮，可生成年度回顾卡片
+- 宽屏下年度回顾显示在统计页右侧，窄屏下从顶栏的「年度回顾」打开
 - 年度回顾支持切换年份，并可分享或下载为图片
 - 年度回顾支持通过 AI 生成年度总结，结果会按年份和语言缓存到本地
 - 年度回顾当前选择的年份会作为全局状态保留，切换页面后不会丢失
@@ -215,9 +230,11 @@ npm run preview
 ### 设置
 
 - **语言**: 切换中文/英文
-- **外观**: 切换浅色/深色主题
+- **外观** 可独立切换浅色和深色模式
+- **主题** 点击色块即可切换月光蓝紫、松石青、蜜桃橙、樱花粉或石墨灰，默认使用月光蓝紫
 - **默认展开**: 控制月份默认展开策略
-- **快捷设置**: 桌面端右上角可快速切换语言、深色模式和默认展开
+- **计划排列** 默认使用紧凑标签，选择简洁清单后每行显示一项计划。时间线和待安排共用这项偏好。
+- **快捷设置** 桌面端右上角可快速切换语言、深色模式、主题、计划排列和默认展开
 - **AI 安排偏好**: AI 一键安排弹窗中的额外偏好会保存在本机设置中
 - **云端同步**: 生成密钥、输入已有密钥、手动同步、清除密钥
 - **备份与恢复**: 导出/导入 JSON 时间线数据
@@ -229,12 +246,15 @@ npm run preview
 src/
 ├── assets/                  # 全局样式与静态资源
 ├── components/              # Vue 组件
+│   ├── ui/                  # 通用弹窗、操作反馈、图标与装饰
+│   ├── layout/              # 桌面工具、同步状态、通用偏好
+│   ├── timeline/            # 月份选择、筛选、可拖拽列表
+│   ├── sync/                # 同步设置、二维码与扫码
 │   ├── stats/               # 统计与年度回顾组件
 │   │   ├── StatCard.vue
 │   │   ├── StatusRing.vue
 │   │   ├── TypeDistribution.vue
 │   │   ├── YearHeatmap.vue
-│   │   ├── YearSummaryDialog.vue
 │   │   └── YearSummaryPanel.vue
 │   ├── AIScheduleConfirmDialog.vue # AI 自动安排结果确认弹窗
 │   ├── AutoSchedulePromptDialog.vue # AI 自动安排隐私说明与偏好输入
@@ -247,6 +267,7 @@ src/
 ├── composables/             # 组合式逻辑
 │   ├── useAutoSchedule.ts   # AI 自动安排调用逻辑
 │   ├── useStats.ts          # 统计数据计算
+│   ├── useReviewLetter.ts   # 年度 AI 总结与缓存
 │   ├── useSync.ts           # 同步逻辑
 │   └── useYearSummary.ts    # 年度回顾数据计算
 ├── i18n/                    # 国际化配置
@@ -267,6 +288,7 @@ src/
 ├── types/                   # TypeScript 类型定义
 │   └── models.ts
 ├── utils/                   # 工具函数
+│   ├── shareReview.ts       # 年度图片导出与分享
 │   └── dateFormatter.ts
 ├── views/                   # 页面组件
 │   ├── SettingsView.vue
@@ -318,7 +340,7 @@ supabase/
 
 同步数据会在上传前使用同步密钥派生出的 AES-GCM 密钥加密，云端只保存加密后的 payload。
 
-应用设置存储在浏览器 `localStorage` 的 `settings` 键下，包括语言、深色模式、同步密钥、默认展开状态和 AI 安排偏好。当前设置不会随时间线同步到云端。
+应用设置存储在浏览器 `localStorage` 的 `settings` 键下，包括语言、深色模式、主题、计划排列、同步密钥、默认展开状态和 AI 安排偏好。当前设置不会随时间线同步到云端。
 
 ## 浏览器支持
 

@@ -1,121 +1,236 @@
 <script setup lang="ts">
-import type { TimelineEntry, EntryStatus } from '@/types/models';
 import { useI18n } from 'vue-i18n';
-import { Icon } from '@iconify/vue';
+import Menu from '@/volt/Menu.vue';
+import { computed, useId, useTemplateRef } from 'vue';
+import type { MenuItem } from 'primevue/menuitem';
+import {
+  Check,
+  Circle,
+  CircleCheck,
+  CircleDashed,
+  CirclePlay,
+  Pencil,
+  CalendarArrowUp,
+  Trash2,
+  Clock3,
+} from '@lucide/vue';
+import type { TimelineEntry, TimelineMonth } from '@/types/models';
+import { useTimelineStore } from '@/stores/timeline';
+import { useDialogStore } from '@/stores/dialog';
+import { askConfirmation, notify } from './ui/feedback';
+import { entryIcons } from './ui/entryIcons';
 
 const { t } = useI18n();
 const props = defineProps<{
   entry: TimelineEntry;
-  warningHighlight?: boolean;
+  month?: TimelineMonth;
+  warning?: boolean;
+  list: boolean;
 }>();
+const timeline = useTimelineStore();
+const dialog = useDialogStore();
+const statusIcons = { not_started: Circle, in_progress: CircleDashed, completed: CircleCheck };
+function advance() {
+  if (props.month) timeline.toNextStatus(props.month, props.entry.id);
+}
+function edit() {
+  const { entry, month } = props;
+  dialog.open(
+    {
+      ...entry,
+      isUnscheduled: !month,
+      month: month ? new Date(month.year, month.month - 1, 1) : null,
+    },
+    entry.id,
+  );
+}
+async function remove() {
+  const { entry, month } = props;
+  if (
+    !(await askConfirmation(
+      t('monthCard.deleteEntry'),
+      entry.name + ' · ' + t('monthCard.confirmDelete'),
+      true,
+    ))
+  )
+    return;
+  if (month) timeline.deleteEntry(month, entry.id);
+  else timeline.deleteUnscheduledEntry(entry.id);
+  notify.success(t('monthCard.deleteSuccess'));
+}
 
-const iconMap: Record<string, string> = {
-  play: 'codicon:game',
-  learn: 'mdi:school',
-  watch: 'mdi:filmstrip',
-  read: 'mdi:book-open-page-variant',
-};
-
-const getEntryIcon = (entry: TimelineEntry): string => {
-  return iconMap[entry.type] || iconMap.play;
-};
-
-const getEntryColorFromStatus = (
-  status: EntryStatus,
-): 'success' | 'primary' | 'info' => {
-  const statusColors = {
-    not_started: 'info',
-    in_progress: 'primary',
-    completed: 'success',
-  } as const;
-  return statusColors[status] || 'info';
-};
-
-const getStatusText = (entry: TimelineEntry): string => {
-  return t(`entryItem.statusType.${entry.status}.${entry.type}`);
-};
+const menu = useTemplateRef('menu');
+const menuId = useId();
+const actions = computed<MenuItem[]>(() => {
+  const { entry, month } = props;
+  const items: MenuItem[] = [];
+  if (!month)
+    items.push({
+      label: t('monthCard.moveToCurrentMonth'),
+      symbol: CalendarArrowUp,
+      command: () => timeline.moveUnscheduledToCurrentMonth(entry.id),
+    });
+  else if (entry.status !== 'completed') {
+    const started = entry.status === 'in_progress';
+    items.push({
+      label: t(started ? 'monthCard.complete' : 'monthCard.start'),
+      symbol: started ? Check : CirclePlay,
+      command: advance,
+    });
+  }
+  items.push(
+    { label: t('monthCard.edit'), symbol: Pencil, command: edit },
+    { label: t('monthCard.delete'), symbol: Trash2, command: remove, danger: true },
+  );
+  return items;
+});
 </script>
-
 <template>
-  <div :class="['entry-item', { 'entry-item--warning': warningHighlight }]">
-    <el-tag
-      size="large"
-      :type="getEntryColorFromStatus(entry.status)"
-      disable-transitions
-    >
-      <div style="display: flex; align-items: center" class="not-selectable">
-        <span style="margin-right: 3px">
-          <Icon :icon="getEntryIcon(entry)" width="16" height="16"
-        /></span>
-        <el-text
-          tag="b"
-          :type="getEntryColorFromStatus(entry.status)"
-          size="small"
-        >
-          {{ getStatusText(entry) }}
-        </el-text>
-
-        <el-divider direction="vertical"></el-divider>
-
-        <el-text
-          :type="getEntryColorFromStatus(entry.status)"
-          truncated
-          style="max-width: 200px"
-        >
-          {{ entry.name }}</el-text
-        >
-      </div>
-    </el-tag>
-
-    <div class="complete-cover" v-show="entry.status === 'completed'"></div>
-    <el-text
-      class="complete-sign"
-      size="large"
-      type="success"
-      v-show="entry.status === 'completed'"
-    >
-      <el-icon size="24"><Select /></el-icon
-    ></el-text>
-  </div>
+  <button
+    class="entry-item"
+    :class="[entry.status, { 'entry-item--list': list }]"
+    :data-kind="entry.type"
+    :title="entry.name"
+    aria-haspopup="menu"
+    :aria-controls="menuId"
+    @click="menu?.toggle($event)"
+    @keydown.down.prevent="menu?.toggle($event)"
+  >
+    <component :is="entryIcons[entry.type]" class="type-icon" />
+    <span class="entry-name">{{ entry.name }}</span>
+    <span class="status">
+      <component v-if="list" :is="statusIcons[entry.status]" />
+      {{ t('entryItem.statusType.' + entry.status + '.' + entry.type) }}
+    </span>
+    <Clock3 v-if="warning" class="late" :aria-label="t('monthCard.incompletePlans')" />
+  </button>
+  <Menu ref="menu" :id="menuId" :model="actions" popup class="plan-menu">
+    <template #item="{ item, props: bindings }">
+      <a v-bind="bindings.action" :class="{ error: item.danger }"
+        ><component :is="item.symbol" />{{ item.label }}</a
+      >
+    </template>
+  </Menu>
 </template>
-
-<style>
+<style scoped>
 .entry-item {
-  position: relative;
-  display: inline-block;
-  cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-.entry-item:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-}
-
-.complete-cover {
-  opacity: 0.6;
-  background-color: var(--el-bg-color);
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 100%;
-  text-align: center;
-  transition: opacity 0.3s ease;
-}
-.complete-sign {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  transition: 1s;
-}
-.not-selectable {
+  --status-color: var(--tag-label);
+  --status-bg: var(--tag);
+  --divider: color-mix(in srgb, var(--status-color) 25%, transparent);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 37px;
+  padding: 7px 10px;
+  border: 1px solid color-mix(in srgb, var(--status-color) 18%, var(--status-bg));
+  border-radius: 9px;
+  color: var(--ink);
+  background: var(--status-bg);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+  text-align: left;
   user-select: none;
   -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
+  touch-action: pan-y;
 }
-.entry-item--warning .el-tag {
-  border-left: 3px solid var(--el-color-warning) !important;
+.in_progress {
+  --status-color: var(--accent-strong);
+  --status-bg: var(--progress-tag);
+}
+.completed {
+  --status-color: var(--completed-label);
+  --status-bg: var(--completed-tag);
+}
+.entry-item:hover,
+.entry-item:focus-visible {
+  border-color: var(--accent);
+}
+.type-icon {
+  width: 17px;
+  height: 17px;
+  color: var(--tone);
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--status-color);
+  font-weight: 600;
+  white-space: nowrap;
+  flex: none;
+}
+.entry-name {
+  min-width: 0;
+}
+.entry-item:not(.entry-item--list) .entry-name {
+  order: 1;
+  padding-left: 7px;
+  border-left: 1px solid var(--divider);
+  max-width: 208px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.completed .entry-name {
+  color: var(--status-color);
+  text-decoration: line-through;
+}
+.late {
+  order: 2;
+  color: var(--amber);
+}
+.entry-item--list {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  font-size: 15px;
+  min-height: 53px;
+  padding: 10px 2px;
+  gap: 11px;
+}
+.entry-item--list:hover {
+  background: var(--wash);
+}
+.entry-item--list .type-icon {
+  width: 20px;
+  height: 20px;
+}
+.entry-item--list .entry-name {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.status svg,
+.late {
+  width: 15px;
+  height: 15px;
+}
+:global(.plan-menu) {
+  min-width: 160px;
+  border-radius: 12px;
+}
+@container plans (max-width: 440px) {
+  .entry-item--list {
+    font-size: 14px;
+    gap: 8px;
+  }
+}
+@container plans (max-width: 265px) {
+  .entry-item {
+    padding-inline: 5px;
+    gap: 4px;
+  }
+  .entry-item--list {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 8px;
+    row-gap: 2px;
+  }
+  .entry-item--list .type-icon {
+    grid-row: span 2;
+  }
 }
 </style>

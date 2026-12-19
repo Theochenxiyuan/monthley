@@ -1,6 +1,6 @@
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { ElMessage } from 'element-plus';
+import { notify } from '@/components/ui/feedback';
 import { supabase } from '@/lib/supabase';
 import { useTimelineStore } from '@/stores/timeline';
 import { useSettingsStore } from '@/stores/settings';
@@ -47,12 +47,12 @@ export function useAutoSchedule() {
   function requestAutoSchedule() {
     if (isScheduling.value) return;
     if (timelineStore.unscheduledEntries.length === 0) {
-      ElMessage.info(t('autoSchedule.empty'));
+      notify.info(t('autoSchedule.empty'));
       return;
     }
 
     if (!supabase) {
-      ElMessage.error(t('sync.errorNotConfigured'));
+      notify.error(t('sync.errorNotConfigured'));
       return;
     }
 
@@ -62,7 +62,7 @@ export function useAutoSchedule() {
   async function performAutoSchedule() {
     if (isScheduling.value) return;
     if (!supabase) {
-      ElMessage.error(t('sync.errorNotConfigured'));
+      notify.error(t('sync.errorNotConfigured'));
       return;
     }
 
@@ -142,7 +142,7 @@ export function useAutoSchedule() {
       confirmVisible.value = true;
     } catch (err) {
       console.error('Auto schedule failed:', err);
-      ElMessage.error(t('autoSchedule.error'));
+      notify.error(t('autoSchedule.error'));
     } finally {
       isScheduling.value = false;
     }
@@ -153,11 +153,11 @@ export function useAutoSchedule() {
     if (!firstItem) return null;
     const count = schedulePlan.value.length;
     if (!timelineStore.batchMoveUnscheduled(schedulePlan.value)) {
-      ElMessage.error(t('autoSchedule.error'));
+      notify.error(t('autoSchedule.error'));
       return null;
     }
     schedulePlan.value = [];
-    ElMessage.success(t('autoSchedule.success', { count }));
+    notify.success(t('autoSchedule.success', { count }));
     return firstItem;
   }
 

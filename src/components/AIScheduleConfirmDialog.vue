@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import SecondaryButton from '@/volt/SecondaryButton.vue';
+import Button from '@/volt/Button.vue';
+import Modal from './ui/Modal.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { formatMonth } from '@/utils/dateFormatter';
@@ -37,12 +40,7 @@ function onConfirm() {
 </script>
 
 <template>
-  <el-dialog
-    v-model="visible"
-    :title="t('autoSchedule.title')"
-    width="360px"
-    align-center
-  >
+  <Modal v-model="visible" :title="t('autoSchedule.title')">
     <div class="schedule-plan">
       <div v-for="item in plan" :key="item.entryId" class="plan-item">
         <div class="plan-main-row">
@@ -56,10 +54,12 @@ function onConfirm() {
       </div>
     </div>
     <template #footer>
-      <el-button @click="visible = false">{{ t('autoSchedule.cancel') }}</el-button>
-      <el-button type="primary" @click="onConfirm">{{ t('autoSchedule.confirm') }}</el-button>
+      <SecondaryButton outlined @click="visible = false">{{
+        t('autoSchedule.cancel')
+      }}</SecondaryButton>
+      <Button @click="onConfirm">{{ t('autoSchedule.confirm') }}</Button>
     </template>
-  </el-dialog>
+  </Modal>
 </template>
 
 <style scoped>
@@ -96,8 +96,8 @@ function onConfirm() {
   flex-shrink: 0;
   padding: 1px 6px;
   border-radius: 6px;
-  color: var(--el-color-primary);
-  background: var(--el-color-primary-light-9);
+  color: var(--accent);
+  background: var(--accent-soft);
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -111,17 +111,16 @@ function onConfirm() {
 }
 
 .plan-arrow {
-  color: var(--el-text-color-secondary);
+  color: var(--muted);
   font-size: 0.85rem;
   flex-shrink: 0;
 }
 
 .plan-target-month {
-  color: var(--el-color-primary);
+  color: var(--accent);
   font-weight: 600;
   font-size: 0.9rem;
   white-space: nowrap;
   flex-shrink: 0;
 }
-
 </style>

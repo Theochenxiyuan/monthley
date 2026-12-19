@@ -6,7 +6,7 @@ import type {
   EntryStatus,
 } from "@/types/models";
 import { dataService, type ImportResult } from "@/services/dataService";
-import { ElMessage } from "element-plus";
+import { notify } from '@/components/ui/feedback';
 
 let saveFailureNotified = false;
 let loadFailureNotified = false;
@@ -112,7 +112,7 @@ export const useTimelineStore = defineStore("timeline", {
         console.error("Error loading local data:", err);
         if (!loadFailureNotified) {
           loadFailureNotified = true;
-          ElMessage.error("本地数据读取失败，原始数据已保留 / Local data could not be loaded; the original data was preserved.");
+          notify.error("本地数据读取失败，原始数据已保留 / Local data could not be loaded; the original data was preserved.");
         }
         return false;
       }
@@ -129,7 +129,7 @@ export const useTimelineStore = defineStore("timeline", {
         console.error("Save failed:", err);
         if (!saveFailureNotified) {
           saveFailureNotified = true;
-          ElMessage.error("本地保存失败，请导出备份后清理数据 / Local save failed. Export a backup and free storage.");
+          notify.error("本地保存失败，请导出备份后清理数据 / Local save failed. Export a backup and free storage.");
         }
       }
     },

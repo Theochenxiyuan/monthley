@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import SecondaryButton from '@/volt/SecondaryButton.vue';
+import Button from '@/volt/Button.vue';
+import Textarea from '@/volt/Textarea.vue';
+import Modal from './ui/Modal.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useSettingsStore } from '@/stores/settings';
@@ -23,7 +27,9 @@ const visible = computed({
 
 const userInstruction = computed({
   get: () => settingsStore.autoSchedulePrompt,
-  set: (val) => { settingsStore.autoSchedulePrompt = val; },
+  set: (val) => {
+    settingsStore.autoSchedulePrompt = val;
+  },
 });
 
 function handleConfirm() {
@@ -32,12 +38,7 @@ function handleConfirm() {
 </script>
 
 <template>
-  <el-dialog
-    v-model="visible"
-    :title="t('autoSchedule.preConfirmTitle')"
-    width="380px"
-    align-center
-  >
+  <Modal v-model="visible" :title="t('autoSchedule.preConfirmTitle')">
     <div class="auto-schedule-prompt">
       <p class="prompt-message">{{ t('autoSchedule.preConfirmMessage') }}</p>
 
@@ -53,24 +54,26 @@ function handleConfirm() {
 
       <div class="prompt-field">
         <div class="prompt-field-label">{{ t('autoSchedule.userInstructionLabel') }}</div>
-        <el-input
+        <Textarea
+          class="field"
+          :aria-label="t('autoSchedule.userInstructionLabel')"
           v-model="userInstruction"
-          type="textarea"
           :rows="4"
           maxlength="300"
-          show-word-limit
           :placeholder="t('autoSchedule.userInstructionPlaceholder')"
         />
       </div>
     </div>
 
     <template #footer>
-      <el-button @click="visible = false">{{ t('autoSchedule.cancel') }}</el-button>
-      <el-button type="primary" :loading="loading" @click="handleConfirm">
+      <SecondaryButton outlined @click="visible = false">{{
+        t('autoSchedule.cancel')
+      }}</SecondaryButton>
+      <Button :disabled="loading" :loading="loading" @click="handleConfirm">
         {{ t('autoSchedule.start') }}
-      </el-button>
+      </Button>
     </template>
-  </el-dialog>
+  </Modal>
 </template>
 
 <style scoped>
@@ -82,27 +85,27 @@ function handleConfirm() {
 
 .prompt-message {
   margin: 0;
-  color: var(--el-text-color-regular);
+  color: var(--text);
   line-height: 1.6;
 }
 
 .prompt-section {
   padding: 10px 12px;
-  border: 1px solid var(--el-border-color-lighter);
+  border: 1px solid var(--line);
   border-radius: 10px;
-  background: var(--el-fill-color-extra-light);
+  background: var(--wash);
 }
 
 .prompt-section-title,
 .prompt-field-label {
-  color: var(--el-text-color-primary);
+  color: var(--ink);
   font-size: 0.85rem;
   font-weight: 700;
 }
 
 .prompt-section-body {
   margin-top: 4px;
-  color: var(--el-text-color-secondary);
+  color: var(--muted);
   font-size: 0.82rem;
   line-height: 1.5;
 }
