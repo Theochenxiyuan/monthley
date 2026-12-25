@@ -2,13 +2,11 @@
 import { computed, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ChevronDown, Plus, Clock3 } from '@lucide/vue';
-import { AnimatePresence, motion } from 'motion-v';
 import { entryTypes, type EntryType, type TimelineMonth } from '@/types/models';
 import { useSettingsStore } from '@/stores/settings';
 import { useDialogStore } from '@/stores/dialog';
 import { useFiltersStore } from '@/stores/filters';
 import { formatMonth, isCurrentMonth } from '@/utils/dateFormatter';
-import { crispSpring, iconPress } from '@/utils/motion';
 import Collapsible from './ui/Collapsible.vue';
 import MonthTitle from './timeline/MonthTitle.vue';
 import { entryIcons } from './ui/entryIcons';
@@ -87,21 +85,6 @@ function add(type?: EntryType) {
         <span v-if="total" class="progress">{{ progressSummary }}</span>
         <ChevronDown v-if="canCollapse" class="chevron" :class="{ up: expanded }" />
       </button>
-      <AnimatePresence>
-        <motion.button
-          v-if="!expanded"
-          class="icon-btn"
-          :aria-label="t('timeline.addEntry')"
-          :initial="{ opacity: 0, scale: 0.82 }"
-          :animate="{ opacity: 1, scale: 1 }"
-          :exit="{ opacity: 0, scale: 0.82 }"
-          :transition="crispSpring"
-          :while-press="iconPress"
-          @click="add()"
-        >
-          <Plus />
-        </motion.button>
-      </AnimatePresence>
     </div>
     <Collapsible :open="expanded">
       <div class="month-body">

@@ -141,8 +141,8 @@ function schedule() {
     </div>
   </header>
   <div class="page">
-    <MonthPaging />
     <div class="timeline">
+      <MonthPaging direction="up" />
       <MonthCard
         v-for="month in timeline.visibleMonths"
         :key="formatYearMonth(month)"
@@ -151,6 +151,7 @@ function schedule() {
           highlight && month.entries.some((e) => e.id === highlight) ? highlight : undefined
         "
       />
+      <MonthPaging direction="down" />
     </div>
   </div>
   <Teleport to="body" v-if="desktop">

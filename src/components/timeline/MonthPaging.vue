@@ -1,100 +1,118 @@
 <script setup lang="ts">
-import { nextTick, onMounted, shallowRef } from 'vue';
-import { useEventListener, useResizeObserver } from '@vueuse/core';
+import { computed, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ArrowUp, ArrowDown } from '@lucide/vue';
-import { AnimatePresence, motion } from 'motion-v';
+import { motion } from 'motion-v';
 import { useTimelineStore } from '@/stores/timeline';
-import { crispSpring, tactilePress } from '@/utils/motion';
+import { tactilePress } from '@/utils/motion';
+
+const props = defineProps<{
+  direction: 'up' | 'down';
+}>();
 
 const { t } = useI18n();
 const timeline = useTimelineStore();
-const atTop = shallowRef(false);
-const atBottom = shallowRef(false);
-const scroller = shallowRef<HTMLElement | null>(null);
-const page = shallowRef<HTMLElement | null>(null);
-function update() {
-  const el = scroller.value;
-  if (!el) return;
-  atTop.value = el.scrollTop < 80;
-  atBottom.value = el.scrollHeight - el.clientHeight - el.scrollTop < 80;
-}
-onMounted(() => {
-  scroller.value = document.querySelector('.main-content');
-  page.value = scroller.value?.querySelector('.page') ?? null;
-  update();
-});
-useEventListener(scroller, 'scroll', update, { passive: true });
-useResizeObserver(page, update);
-useResizeObserver(scroller, update);
-async function earlier() {
-  const el = scroller.value;
-  if (!el) return;
-  const prev = el.scrollHeight;
+
+const visible = computed(() =>
+  props.direction === 'up' ? timeline.canLoadUp : timeline.canLoadDown,
+);
+
+async function load() {
+  if (props.direction === 'down') {
+    timeline.loadMoreDown();
+    return;
+  }
+  const scroller = document.querySelector<HTMLElement>('.main-content');
+  if (!scroller) {
+    timeline.loadMoreUp();
+    return;
+  }
+  const prevHeight = scroller.scrollHeight;
   timeline.loadMoreUp();
   await nextTick();
-  el.scrollTop += el.scrollHeight - prev;
-  update();
+  scroller.scrollTop += scroller.scrollHeight - prevHeight;
 }
 </script>
 <template>
-  <AnimatePresence>
+  <div v-if="visible" class="paging-node" :class="direction">
     <motion.button
-      v-if="timeline.canLoadUp && atTop"
-      key="paging-up"
-      class="btn soft paging up"
-      :initial="{ opacity: 0, y: -10, scale: 0.94 }"
-      :animate="{ opacity: 1, y: 0, scale: 1 }"
-      :exit="{ opacity: 0, y: -8, scale: 0.94 }"
-      :transition="crispSpring"
+      type="button"
+      class="btn quiet small paging-btn"
       :while-press="tactilePress"
-      @click="earlier"
+      @click="load"
     >
-      <ArrowUp />{{ t('timeline.loadEarlier') }}
+      <ArrowUp v-if="direction === 'up'" />
+      <ArrowDown v-else />
+      <span>{{ direction === 'up' ? t('timeline.loadEarlier') : t('timeline.loadLater') }}</span>
     </motion.button>
-  </AnimatePresence>
-  <AnimatePresence>
-    <motion.button
-      v-if="timeline.canLoadDown && atBottom"
-      key="paging-down"
-      class="btn soft paging down"
-      :initial="{ opacity: 0, y: 10, scale: 0.94 }"
-      :animate="{ opacity: 1, y: 0, scale: 1 }"
-      :exit="{ opacity: 0, y: 8, scale: 0.94 }"
-      :transition="crispSpring"
-      :while-press="tactilePress"
-      @click="timeline.loadMoreDown"
-    >
-      <ArrowDown />{{ t('timeline.loadLater') }}
-    </motion.button>
-  </AnimatePresence>
+  </div>
 </template>
 <style scoped>
-.paging {
-  position: fixed;
-  z-index: 12;
-  left: 0;
-  right: 0;
-  margin: auto;
-  width: max-content;
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow);
-  font-size: 13px;
-  border-radius: 24px;
-  backdrop-filter: blur(8px);
+.paging-node {
+  --axis: 21px;
+  --node-height: 44px;
+  position: relative;
+  margin-left: var(--axis);
+  min-height: var(--node-height);
+  display: flex;
+  align-items: center;
 }
-.up {
-  top: 78px;
+.paging-node.up {
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 4px;
 }
-.down {
-  bottom: calc(70px + env(safe-area-inset-bottom));
+.paging-node.down {
+  border-top: 1px solid var(--rule);
+  padding-top: 4px;
 }
-.pull-refresh-active .up {
-  visibility: hidden;
+.paging-node::before,
+.paging-node::after {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--axis));
+  pointer-events: none;
+}
+.paging-node::before {
+  border-left: 1px dashed var(--line);
+}
+.paging-node.up::before {
+  top: calc(var(--node-height) / 2);
+  bottom: -1px;
+}
+.paging-node.down::before {
+  top: -1px;
+  height: calc(var(--node-height) / 2);
+}
+.paging-node::after {
+  top: calc(var(--node-height) / 2);
+  width: 8px;
+  height: 8px;
+  transform: translate(-45%, -50%);
+  border: 1.5px solid var(--dot);
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: 0 0 0 3px var(--paper);
+}
+.paging-node.down::after {
+  top: calc(var(--node-height) / 2 + 4px);
+}
+.paging-node.down::before {
+  height: calc(var(--node-height) / 2 + 4px);
+}
+.paging-btn {
+  margin-left: -6px;
+  padding: 6px 10px;
+  color: var(--muted);
+  font-weight: 500;
+  gap: 5px;
+}
+.paging-btn :deep(.lucide) {
+  width: 15px;
+  height: 15px;
 }
 @media (max-width: 540px) {
-  .up {
-    top: calc(65px + env(safe-area-inset-top));
+  .paging-node {
+    --axis: 16px;
   }
 }
 </style>
