@@ -10,6 +10,12 @@
   font-size: 14px;
   font-weight: 550;
   line-height: 1.35;
+  transition:
+    background-color 160ms var(--ease-out-expo),
+    color 160ms var(--ease-out-expo),
+    border-color 160ms var(--ease-out-expo),
+    transform 130ms var(--ease-out-expo),
+    box-shadow 160ms var(--ease-out-expo);
 }
 .icon-btn {
   flex-shrink: 0;
@@ -47,9 +53,11 @@
   border-color: transparent;
   background: var(--blush);
 }
-.btn:active:not(:disabled),
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
 .icon-btn:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: scale(0.92);
 }
 @media (hover: hover) {
   .btn:hover:not(:disabled),
@@ -92,6 +100,10 @@ select {
   background: var(--surface);
   min-width: 0;
   color: var(--ink);
+  transition:
+    border-color 160ms var(--ease-out-expo),
+    box-shadow 160ms var(--ease-out-expo),
+    background-color 160ms var(--ease-out-expo);
 }
 .field {
   width: 100%;

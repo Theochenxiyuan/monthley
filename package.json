@@ -13,10 +13,11 @@
   "dependencies": {
     "@lucide/vue": "^1.96.0",
     "@supabase/supabase-js": "^2.121.0",
-    "@vueuse/core": "^9.13.0",
+    "@vueuse/core": "^15.1.0",
     "@zxing/browser": "^0.2.1",
     "date-fns": "^4.4.0",
     "html2canvas": "^1.4.1",
+    "motion-v": "^2.15.0",
     "pinia": "^3.0.4",
     "primelocale": "^2.9.1",
     "primevue": "^4.5.5",

@@ -18,6 +18,7 @@ const {
   alignToDefaultPosition,
   isDragging,
   isResizing,
+  isResetting,
   panelStyle,
   resetLayout,
   startDragging,
@@ -62,7 +63,7 @@ onUnmounted(() => {
   <aside
     ref="panelRef"
     class="floating inbox"
-    :class="{ moving: isDragging || isResizing }"
+    :class="{ moving: isDragging || isResizing, resetting: isResetting }"
     :style="panelStyle"
   >
     <header @pointerdown="startDragging">
@@ -118,10 +119,21 @@ onUnmounted(() => {
   flex-direction: column;
   overflow: hidden;
   padding: 0 14px 21px;
+  transition: box-shadow 200ms var(--ease-out-expo);
+  animation: panel-fade-in 180ms var(--ease-out-expo) both;
+}
+.inbox.resetting {
+  transition:
+    left 280ms var(--ease-sheet),
+    top 280ms var(--ease-sheet),
+    width 280ms var(--ease-sheet),
+    height 280ms var(--ease-sheet),
+    box-shadow 200ms var(--ease-out-expo);
 }
 .inbox.moving {
   user-select: none;
   box-shadow: 0 16px 36px #10183826;
+  transition: box-shadow 180ms var(--ease-out-expo);
 }
 header {
   display: flex;

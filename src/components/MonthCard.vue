@@ -2,11 +2,14 @@
 import { computed, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ChevronDown, Plus, Clock3 } from '@lucide/vue';
+import { AnimatePresence, motion } from 'motion-v';
 import { entryTypes, type EntryType, type TimelineMonth } from '@/types/models';
 import { useSettingsStore } from '@/stores/settings';
 import { useDialogStore } from '@/stores/dialog';
 import { useFiltersStore } from '@/stores/filters';
 import { formatMonth, isCurrentMonth } from '@/utils/dateFormatter';
+import { crispSpring, iconPress } from '@/utils/motion';
+import Collapsible from './ui/Collapsible.vue';
 import MonthTitle from './timeline/MonthTitle.vue';
 import { entryIcons } from './ui/entryIcons';
 import PlanList from './timeline/PlanList.vue';
@@ -82,40 +85,54 @@ function add(type?: EntryType) {
         <MonthTitle :date="date" />
         <Clock3 v-if="late" class="late" :aria-label="t('monthCard.incompletePlans')" />
         <span v-if="total" class="progress">{{ progressSummary }}</span>
-        <ChevronDown v-if="canCollapse" :class="{ up: expanded }" />
+        <ChevronDown v-if="canCollapse" class="chevron" :class="{ up: expanded }" />
       </button>
-      <button v-if="!expanded" class="icon-btn" :aria-label="t('timeline.addEntry')" @click="add()">
-        <Plus />
-      </button>
+      <AnimatePresence>
+        <motion.button
+          v-if="!expanded"
+          class="icon-btn"
+          :aria-label="t('timeline.addEntry')"
+          :initial="{ opacity: 0, scale: 0.82 }"
+          :animate="{ opacity: 1, scale: 1 }"
+          :exit="{ opacity: 0, scale: 0.82 }"
+          :transition="crispSpring"
+          :while-press="iconPress"
+          @click="add()"
+        >
+          <Plus />
+        </motion.button>
+      </AnimatePresence>
     </div>
-    <div v-if="expanded" class="month-body">
-      <PlanList :month="month" :late="late" :highlight="highlight">
-        <div v-if="current" class="empty-month">
-          <h3>{{ t('journal.empty') }}</h3>
-          <div class="types">
-            <button v-for="type in entryTypes" :key="type" :data-kind="type" @click="add(type)">
-              <span class="kind"><component :is="entryIcons[type]" /></span
-              >{{ t('entry.types.' + type) }}
-            </button>
+    <Collapsible :open="expanded">
+      <div class="month-body">
+        <PlanList :month="month" :late="late" :highlight="highlight">
+          <div v-if="current" class="empty-month">
+            <h3>{{ t('journal.empty') }}</h3>
+            <div class="types">
+              <button v-for="type in entryTypes" :key="type" :data-kind="type" @click="add(type)">
+                <span class="kind"><component :is="entryIcons[type]" /></span
+                >{{ t('entry.types.' + type) }}
+              </button>
+            </div>
           </div>
-        </div>
-        <p v-else class="muted small">{{ t('monthCard.emptyMonth') }}</p>
-        <button v-if="!current" class="btn quiet empty-add" @click="add()">
-          <Plus />{{ t('timeline.addEntry') }}
-        </button>
-        <template #add="{ list }">
-          <button
-            type="button"
-            :class="list ? 'add-row btn quiet' : 'add-tag icon-btn'"
-            :aria-label="t('timeline.addEntry')"
-            :title="list ? undefined : t('timeline.addEntry')"
-            @click="add()"
-          >
-            <Plus /><span v-if="list">{{ t('timeline.addEntry') }}</span>
+          <p v-else class="muted small">{{ t('monthCard.emptyMonth') }}</p>
+          <button v-if="!current" class="btn quiet empty-add" @click="add()">
+            <Plus />{{ t('timeline.addEntry') }}
           </button>
-        </template>
-      </PlanList>
-    </div>
+          <template #add="{ list }">
+            <button
+              type="button"
+              :class="list ? 'add-row btn quiet' : 'add-tag icon-btn'"
+              :aria-label="t('timeline.addEntry')"
+              :title="list ? undefined : t('timeline.addEntry')"
+              @click="add()"
+            >
+              <Plus /><span v-if="list">{{ t('timeline.addEntry') }}</span>
+            </button>
+          </template>
+        </PlanList>
+      </div>
+    </Collapsible>
   </section>
 </template>
 <style scoped>
@@ -163,6 +180,10 @@ function add(type?: EntryType) {
   border-radius: 50%;
   background: var(--paper);
   box-shadow: 0 0 0 3px var(--paper);
+  transition:
+    background-color 220ms var(--ease-out-expo),
+    border-color 220ms var(--ease-out-expo),
+    box-shadow 220ms var(--ease-out-expo);
 }
 .past::after {
   background: var(--dot);
@@ -187,6 +208,7 @@ function add(type?: EntryType) {
   min-height: var(--heading);
   flex: 1;
   text-align: left;
+  transition: color 160ms var(--ease-out-expo);
 }
 .fold:disabled {
   cursor: default;
@@ -198,6 +220,11 @@ function add(type?: EntryType) {
 .fold svg {
   width: 16px;
   color: var(--muted);
+}
+.fold .chevron {
+  transition:
+    transform 220ms var(--ease-out-expo),
+    color 160ms var(--ease-out-expo);
 }
 .fold .up {
   transform: rotate(180deg);
@@ -223,7 +250,7 @@ function add(type?: EntryType) {
   height: 100%;
   border-radius: inherit;
   background: var(--accent);
-  transition: width 0.3s;
+  transition: width 360ms var(--ease-out-expo);
 }
 .month-body {
   padding-bottom: 14px;
@@ -263,6 +290,12 @@ function add(type?: EntryType) {
   padding: 10px 0;
   border-radius: 10px;
   font-size: 14px;
+  transition:
+    background-color 160ms var(--ease-out-expo),
+    transform 140ms var(--ease-out-expo);
+}
+.types button:active {
+  transform: scale(0.95);
 }
 .types button:hover {
   background: var(--wash);
@@ -271,6 +304,12 @@ function add(type?: EntryType) {
   width: 42px;
   height: 42px;
   border-radius: 12px;
+  transition: transform 200ms var(--ease-out-expo);
+}
+@media (hover: hover) {
+  .types button:hover .kind {
+    transform: translateY(-2px);
+  }
 }
 .types svg {
   width: 21px;

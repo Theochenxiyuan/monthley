@@ -1,26 +1,29 @@
 <script setup lang="ts">
-import { nextTick, onMounted, onUnmounted, ref, watch, watchEffect } from 'vue';
+import { computed, onMounted, onUnmounted, shallowRef, useTemplateRef, watch, watchEffect } from 'vue';
 import { usePrimeVue } from 'primevue/config';
 import { zh_CN } from 'primelocale/js/zh_CN.js';
 import { en } from 'primelocale/js/en.js';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useMediaQuery } from '@vueuse/core';
-import {
-  ArrowDown,
-  ChartNoAxesColumn,
-  LoaderCircle,
-  CalendarCheck,
-  RefreshCw,
-  Settings,
-} from '@lucide/vue';
+import { ArrowDown, LoaderCircle, RefreshCw } from '@lucide/vue';
+import { MotionConfig, motion } from 'motion-v';
 import { useTimelineStore } from '@/stores/timeline';
 import { useSettingsStore } from '@/stores/settings';
 import { useSync } from '@/composables/useSync';
 import { useDesktopAppOffset } from '@/composables/useDesktopAppOffset';
+import { usePullToRefresh } from '@/composables/usePullToRefresh';
+import { crispSpring } from '@/utils/motion';
 import SyncOnboardingDialog from '@/components/SyncOnboardingDialog.vue';
 import DesktopTools from '@/components/layout/DesktopTools.vue';
+import BottomNav from '@/components/layout/BottomNav.vue';
 import FeedbackHost from '@/components/ui/FeedbackHost.vue';
+
+const TAB_ORDER: Record<string, number> = {
+  '/timeline': 0,
+  '/stats': 1,
+  '/settings': 2,
+};
 
 const { t, locale } = useI18n();
 const route = useRoute();
@@ -37,11 +40,41 @@ const settingsStore = useSettingsStore();
 settingsStore.init();
 const sync = useSync();
 const desktop = useMediaQuery('(min-width: 768px)');
-const { appOffsetStyle, isDraggingApp, resetAppOffset, startDraggingApp } = useDesktopAppOffset();
-const links = { timeline: CalendarCheck, stats: ChartNoAxesColumn, settings: Settings };
-const showSyncOnboarding = ref(false);
+const { appOffsetStyle, isDraggingApp, isResettingOffset, resetAppOffset, startDraggingApp } =
+  useDesktopAppOffset();
+const showSyncOnboarding = shallowRef(false);
 const scrollPositions: Record<string, number> = {};
-const mainContentEl = ref<HTMLElement | null>(null);
+const mainContentEl = useTemplateRef<HTMLElement>('mainContentEl');
+const pageTransitionName = shallowRef('page-fade');
+let appHeightFixTimer: number | undefined;
+
+const {
+  pullDistance,
+  pullProgress,
+  isReady,
+  isRefreshing,
+  onTouchStart,
+  onTouchMove,
+  onTouchEnd,
+  resetPullRefresh,
+} = usePullToRefresh(mainContentEl, {
+  disabled: desktop,
+  onRefresh: () =>
+    new Promise<void>((resolve) => {
+      window.setTimeout(() => {
+        location.reload();
+        resolve();
+      }, 360);
+    }),
+});
+
+const pullIndicatorStyle = computed(() => {
+  const progress = pullProgress.value;
+  return {
+    opacity: Math.min(1, progress * 1.35),
+    transform: `scale(${0.72 + progress * 0.28}) rotate(${isReady.value ? 180 : progress * 140}deg)`,
+  };
+});
 
 function drag(e: PointerEvent) {
   const target = e.target as HTMLElement;
@@ -49,19 +82,8 @@ function drag(e: PointerEvent) {
     startDraggingApp(e);
 }
 
-const pullDistance = ref(0);
-const isRefreshing = ref(false);
-const PULL_THRESHOLD = 60;
-let touchStartY = 0;
-let isPulling = false;
-let appHeightFixTimer: number | undefined;
-
 function updateAppHeight() {
   document.documentElement.style.setProperty('--app-height', `${window.innerHeight}px`);
-}
-
-function setPullRefreshActive(active: boolean) {
-  document.documentElement.classList.toggle('pull-refresh-active', active);
 }
 
 function resetDesktopLayout() {
@@ -69,58 +91,10 @@ function resetDesktopLayout() {
   window.dispatchEvent(new Event('monthley:reset-desktop-layout'));
 }
 
-function resetPullRefresh() {
-  isPulling = false;
-  pullDistance.value = 0;
-  setPullRefreshActive(false);
-}
-
-function onTouchStart(e: TouchEvent) {
+function restoreScroll() {
   const el = mainContentEl.value;
   if (!el) return;
-  const target = e.target as HTMLElement;
-  if (
-    desktop.value ||
-    document.querySelector('[role="dialog"],[role="alertdialog"],[role="menu"],.popup') ||
-    target.closest('.entry-item,.action-bar')
-  )
-    return;
-  if (el.scrollTop <= 0) {
-    touchStartY = e.touches[0].clientY;
-    isPulling = true;
-  }
-}
-
-function onTouchMove(e: TouchEvent) {
-  if (!isPulling || isRefreshing.value) return;
-  const el = mainContentEl.value;
-  if (!el || el.scrollTop > 0) {
-    resetPullRefresh();
-    return;
-  }
-  const diff = e.touches[0].clientY - touchStartY;
-  if (diff > 0) {
-    pullDistance.value = Math.min(diff * 0.5, PULL_THRESHOLD + 20);
-    setPullRefreshActive(true);
-  } else {
-    pullDistance.value = 0;
-    setPullRefreshActive(false);
-  }
-}
-
-function onTouchEnd() {
-  if (!isPulling) return;
-  isPulling = false;
-  if (pullDistance.value >= PULL_THRESHOLD && !isRefreshing.value) {
-    isRefreshing.value = true;
-    setPullRefreshActive(true);
-    pullDistance.value = PULL_THRESHOLD;
-    setTimeout(() => {
-      location.reload();
-    }, 400);
-  } else {
-    resetPullRefresh();
-  }
+  el.scrollTo({ top: scrollPositions[route.path] ?? 0, behavior: 'instant' });
 }
 
 onMounted(async () => {
@@ -158,38 +132,59 @@ watch(
   () => route.path,
   (to, from) => {
     const el = mainContentEl.value;
-    if (!el) return;
-    if (from) scrollPositions[from] = el.scrollTop;
-    nextTick(() => el.scrollTo({ top: scrollPositions[to] ?? 0 }));
+    if (el && from) scrollPositions[from] = el.scrollTop;
+
+    const toIdx = TAB_ORDER[to];
+    const fromIdx = from ? TAB_ORDER[from] : undefined;
+    if (toIdx !== undefined && fromIdx !== undefined && toIdx !== fromIdx) {
+      pageTransitionName.value = toIdx > fromIdx ? 'page-slide-left' : 'page-slide-right';
+    } else {
+      pageTransitionName.value = 'page-fade';
+    }
   },
 );
 </script>
 <template>
-  <div class="book" :class="{ dragging: isDraggingApp }" :style="appOffsetStyle">
-    <main
-      ref="mainContentEl"
-      class="main-content"
-      @pointerdown="drag"
-      @touchstart="onTouchStart"
-      @touchmove="onTouchMove"
-      @touchend="onTouchEnd"
-      @touchcancel="resetPullRefresh"
-    >
-      <div class="pull" :style="{ height: pullDistance + 'px' }">
-        <LoaderCircle v-if="isRefreshing" style="animation: spin 1s linear infinite" />
-        <RefreshCw v-else-if="pullDistance >= PULL_THRESHOLD" /><ArrowDown v-else />
-      </div>
-      <RouterView />
-    </main>
-    <nav class="navbar">
-      <RouterLink v-for="(icon, name) in links" :key="name" :to="'/' + name">
-        <component :is="icon" />{{ t('navigation.' + name) }}
-      </RouterLink>
-    </nav>
-  </div>
-  <DesktopTools v-if="desktop" @reset="resetDesktopLayout" />
-  <SyncOnboardingDialog v-if="showSyncOnboarding" v-model="showSyncOnboarding" />
-  <FeedbackHost />
+  <MotionConfig reduced-motion="user">
+    <div class="book" :class="{ dragging: isDraggingApp, resetting: isResettingOffset }" :style="appOffsetStyle">
+      <main
+        ref="mainContentEl"
+        class="main-content"
+        @pointerdown="drag"
+        @touchstart="onTouchStart"
+        @touchmove="onTouchMove"
+        @touchend="onTouchEnd"
+        @touchcancel="resetPullRefresh"
+      >
+        <div
+          v-show="pullDistance > 0 || isRefreshing"
+          class="pull"
+          :style="{ height: pullDistance + 'px' }"
+        >
+          <motion.div
+            class="pull-indicator"
+            :animate="{ scale: isReady || isRefreshing ? 1.08 : 1 }"
+            :transition="crispSpring"
+          >
+            <LoaderCircle v-if="isRefreshing" class="pull-spin" />
+            <RefreshCw v-else-if="isReady" />
+            <ArrowDown v-else :style="pullIndicatorStyle" />
+          </motion.div>
+        </div>
+        <RouterView v-slot="{ Component, route: currentRoute }">
+          <Transition :name="pageTransitionName" mode="out-in" @before-enter="restoreScroll">
+            <div :key="currentRoute.path" class="route-view">
+              <component :is="Component" />
+            </div>
+          </Transition>
+        </RouterView>
+      </main>
+      <BottomNav />
+    </div>
+    <DesktopTools v-if="desktop" @reset="resetDesktopLayout" />
+    <SyncOnboardingDialog v-if="showSyncOnboarding" v-model="showSyncOnboarding" />
+    <FeedbackHost />
+  </MotionConfig>
 </template>
 <style scoped>
 .book {
@@ -211,41 +206,25 @@ watch(
 .main-content::-webkit-scrollbar {
   display: none;
 }
+.route-view {
+  min-height: 100%;
+}
 .pull {
   display: grid;
   place-items: center;
   overflow: hidden;
   color: var(--accent);
 }
-.navbar {
-  display: flex;
-  flex-shrink: 0;
-  gap: 10px;
-  padding: 7px var(--gutter) calc(7px + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--rule);
-  background: var(--surface);
+.pull-indicator {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-soft) 80%, transparent);
 }
-.navbar a {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  border-radius: 9px;
-  color: var(--muted);
-  font-weight: 550;
-  font-size: 13px;
-  min-height: 44px;
-}
-.navbar svg {
-  width: 20px;
-  height: 20px;
-}
-.navbar a:hover {
-  background: var(--wash);
-}
-.navbar a.router-link-active {
-  color: var(--accent);
+.pull-spin {
+  animation: spin 0.85s linear infinite;
 }
 @media (min-width: 768px) {
   .book {
@@ -254,6 +233,12 @@ watch(
     border-radius: 16px;
     border: 1px solid var(--line);
     box-shadow: var(--shadow);
+  }
+  .book.resetting {
+    transition: transform 280ms var(--ease-sheet);
+  }
+  .book.dragging {
+    transition: none;
   }
   .book :deep(.action-bar) {
     cursor: grab;
@@ -268,17 +253,6 @@ watch(
   .book {
     max-width: none;
     padding-top: env(safe-area-inset-top);
-  }
-}
-@media (max-width: 540px) {
-  .navbar {
-    padding: 7px 14px calc(7px + env(safe-area-inset-bottom));
-  }
-  .navbar a {
-    flex-direction: column;
-    gap: 2px;
-    font-size: 12px;
-    min-height: 46px;
   }
 }
 </style>

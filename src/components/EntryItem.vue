@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import Menu from '@/volt/Menu.vue';
-import { computed, useId, useTemplateRef } from 'vue';
+import { computed, onUnmounted, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import type { MenuItem } from 'primevue/menuitem';
 import {
   Check,
@@ -30,6 +30,23 @@ const props = defineProps<{
 const timeline = useTimelineStore();
 const dialog = useDialogStore();
 const statusIcons = { not_started: Circle, in_progress: CircleDashed, completed: CircleCheck };
+const statusChanged = shallowRef(false);
+let statusTimer: number | undefined;
+
+watch(
+  () => props.entry.status,
+  (next, prev) => {
+    if (!prev || next === prev) return;
+    statusChanged.value = true;
+    window.clearTimeout(statusTimer);
+    statusTimer = window.setTimeout(() => {
+      statusChanged.value = false;
+    }, 320);
+  },
+);
+
+onUnmounted(() => window.clearTimeout(statusTimer));
+
 function advance() {
   if (props.month) timeline.toNextStatus(props.month, props.entry.id);
 }
@@ -88,7 +105,7 @@ const actions = computed<MenuItem[]>(() => {
 <template>
   <button
     class="entry-item"
-    :class="[entry.status, { 'entry-item--list': list }]"
+    :class="[entry.status, { 'entry-item--list': list, 'status-pop': statusChanged }]"
     :data-kind="entry.type"
     :title="entry.name"
     aria-haspopup="menu"
@@ -99,7 +116,7 @@ const actions = computed<MenuItem[]>(() => {
     <component :is="entryIcons[entry.type]" class="type-icon" />
     <span class="entry-name">{{ entry.name }}</span>
     <span class="status">
-      <component v-if="list" :is="statusIcons[entry.status]" />
+      <component v-if="list" :is="statusIcons[entry.status]" class="status-icon" />
       {{ t('entryItem.statusType.' + entry.status + '.' + entry.type) }}
     </span>
     <Clock3 v-if="warning" class="late" :aria-label="t('monthCard.incompletePlans')" />
@@ -134,6 +151,15 @@ const actions = computed<MenuItem[]>(() => {
   user-select: none;
   -webkit-user-select: none;
   touch-action: pan-y;
+  transition:
+    background-color 200ms var(--ease-out-expo),
+    border-color 180ms var(--ease-out-expo),
+    color 180ms var(--ease-out-expo),
+    transform 140ms var(--ease-out-expo),
+    box-shadow 180ms var(--ease-out-expo);
+}
+.entry-item:active {
+  transform: scale(0.972);
 }
 .in_progress {
   --status-color: var(--accent-strong);
@@ -147,10 +173,16 @@ const actions = computed<MenuItem[]>(() => {
 .entry-item:focus-visible {
   border-color: var(--accent);
 }
+@media (hover: hover) {
+  .entry-item:not(.entry-item--list):hover {
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--ink) 7%, transparent);
+  }
+}
 .type-icon {
   width: 17px;
   height: 17px;
   color: var(--tone);
+  transition: transform 180ms var(--ease-out-expo);
 }
 .status {
   display: inline-flex;
@@ -161,9 +193,14 @@ const actions = computed<MenuItem[]>(() => {
   font-weight: 600;
   white-space: nowrap;
   flex: none;
+  transition: color 200ms var(--ease-out-expo);
+}
+.status-pop .status {
+  animation: status-pop 280ms var(--ease-spring-soft);
 }
 .entry-name {
   min-width: 0;
+  transition: color 200ms var(--ease-out-expo);
 }
 .entry-item:not(.entry-item--list) .entry-name {
   order: 1;
@@ -186,11 +223,15 @@ const actions = computed<MenuItem[]>(() => {
   width: 100%;
   background: transparent;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   font-size: 15px;
   min-height: 53px;
-  padding: 10px 2px;
+  padding: 10px 4px;
   gap: 11px;
+}
+.entry-item--list:active {
+  transform: scale(0.988);
+  background: var(--wash);
 }
 .entry-item--list:hover {
   background: var(--wash);

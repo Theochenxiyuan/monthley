@@ -40,11 +40,14 @@ function save() {
     :class="{ 'plans--list': isList }"
     group="timeline"
     draggable=".plan"
-    :delay="300"
+    :delay="260"
     :delay-on-touch-only="true"
-    :animation="300"
+    :animation="220"
+    easing="cubic-bezier(0.22, 1, 0.36, 1)"
     :inverted-swap-threshold="invertedSwapThreshold"
     ghost-class="ghost"
+    chosen-class="chosen"
+    drag-class="dragging-item"
     :empty-insert-threshold="24"
     @change="save"
   >
@@ -96,10 +99,14 @@ function save() {
   min-width: 0;
   display: flex;
   border-radius: 10px;
-  transition: box-shadow 0.2s;
+  transition:
+    box-shadow 220ms var(--ease-out-expo),
+    transform 180ms var(--ease-out-expo),
+    opacity 180ms var(--ease-out-expo);
 }
 .highlight {
-  box-shadow: 0 0 0 3px var(--amber);
+  box-shadow: 0 0 0 2.5px var(--amber);
+  animation: plan-highlight-pulse 1.6s var(--ease-out-expo);
 }
 .empty,
 .hidden-count {
@@ -109,8 +116,17 @@ function save() {
   padding-top: 12px;
 }
 .ghost {
-  opacity: 0.5;
+  opacity: 0.38;
   background: var(--accent-soft);
+  border-radius: 10px;
+}
+.chosen {
+  opacity: 0.96;
+}
+.dragging-item {
+  opacity: 0.96 !important;
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--ink) 16%, transparent);
+  transform: scale(1.02);
 }
 .empty {
   height: 100%;

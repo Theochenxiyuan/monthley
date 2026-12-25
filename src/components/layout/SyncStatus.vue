@@ -100,8 +100,10 @@ async function refresh(open: boolean) {
   border-radius: 50%;
   width: 7px;
   height: 7px;
+  transition: background-color 200ms var(--ease-out-expo);
 }
 .sync i.busy {
   background: var(--amber);
+  animation: sync-breathe 1.25s ease-in-out infinite;
 }
 </style>

@@ -2,8 +2,10 @@
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue';
 import { onClickOutside, onKeyStroke, useResizeObserver } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
+import { AnimatePresence, motion } from 'motion-v';
 import type { YearHeatmapCell } from '@/composables/useStats';
 import { formatMonth } from '@/utils/dateFormatter';
+import { crispSpring } from '@/utils/motion';
 
 const props = defineProps<{ heatmapData: YearHeatmapCell[]; years: number[] }>();
 const { t, locale } = useI18n();
@@ -25,21 +27,24 @@ const grid = useTemplateRef('grid');
 const tooltip = useTemplateRef('tooltip');
 const active = shallowRef<number>();
 const tabStop = shallowRef(0);
+const tipPos = shallowRef({ left: 0, top: 0 });
+const tipSliding = shallowRef(false);
 
 async function show(event: Event, index: number) {
   const target = event.currentTarget as HTMLButtonElement;
   if (event.type === 'focus') tabStop.value = index;
+  tipSliding.value = active.value !== undefined && active.value !== index;
   active.value = index;
   await nextTick();
   if (!tooltip.value || !grid.value || active.value !== index) return;
   const center = target.offsetLeft + target.offsetWidth / 2;
   const width = tooltip.value.offsetWidth;
   const left = Math.max(0, Math.min(center - width / 2, grid.value.clientWidth - width));
-  tooltip.value.style.left = left + 'px';
-  tooltip.value.style.top = target.offsetTop + 'px';
+  tipPos.value = { left, top: target.offsetTop };
 }
 function hide() {
   active.value = undefined;
+  tipSliding.value = false;
 }
 watch(cells, () => {
   hide();
@@ -99,9 +104,26 @@ function navigate(event: KeyboardEvent) {
           @blur="active === cell.index && hide()"
         />
       </div>
-      <span v-if="active !== undefined" ref="tooltip" role="tooltip" class="heatmap-tip">
-        {{ cells[active]?.detail }}
-      </span>
+      <AnimatePresence>
+        <div
+          v-if="active !== undefined"
+          ref="tooltip"
+          class="heatmap-tip-anchor"
+          :class="{ sliding: tipSliding }"
+          :style="{ left: tipPos.left + 'px', top: tipPos.top + 'px' }"
+        >
+          <motion.span
+            role="tooltip"
+            class="heatmap-tip"
+            :initial="{ opacity: 0, y: 4, scale: 0.94 }"
+            :animate="{ opacity: 1, y: 0, scale: 1 }"
+            :exit="{ opacity: 0, y: 3, scale: 0.95 }"
+            :transition="crispSpring"
+          >
+            {{ cells[active]?.detail }}
+          </motion.span>
+        </div>
+      </AnimatePresence>
     </div>
   </section>
 </template>
@@ -138,17 +160,36 @@ function navigate(event: KeyboardEvent) {
 .cell {
   height: 30px;
   border-radius: 5px;
+  transition:
+    transform 140ms var(--ease-out-expo),
+    background-color 180ms var(--ease-out-expo);
+}
+@media (hover: hover) {
+  .cell:hover {
+    transform: scale(1.08);
+  }
+}
+.cell:active {
+  transform: scale(0.92);
 }
 .cell.active,
 .cell:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
-.heatmap-tip {
+.heatmap-tip-anchor {
   position: absolute;
-  z-index: 1;
+  z-index: 2;
   transform: translateY(calc(-100% - 8px));
   pointer-events: none;
+}
+.heatmap-tip-anchor.sliding {
+  transition:
+    left 140ms var(--ease-out-expo),
+    top 140ms var(--ease-out-expo);
+}
+.heatmap-tip {
+  display: inline-block;
   white-space: nowrap;
   padding: 6px 10px;
   border-radius: 8px;

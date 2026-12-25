@@ -10,6 +10,8 @@ const DEFAULT_LEFT_BIAS = 96;
 
 const offsetX = ref(0);
 const isDraggingApp = ref(false);
+const isResettingOffset = ref(false);
+let resetTimer: number | undefined;
 let dragStartX = 0;
 let dragStartOffset = 0;
 let activePointerId: number | null = null;
@@ -52,7 +54,12 @@ function setOffset(nextOffset: number, shouldPersist = true) {
 function resetAppOffset() {
   localStorage.removeItem(STORAGE_KEY);
   hasCustomOffset = false;
+  isResettingOffset.value = true;
+  window.clearTimeout(resetTimer);
   offsetX.value = clampOffset(getDefaultOffset());
+  resetTimer = window.setTimeout(() => {
+    isResettingOffset.value = false;
+  }, 320);
 }
 
 function handlePointerMove(event: PointerEvent) {
@@ -100,7 +107,7 @@ function handleResize() {
 }
 
 function initOffset() {
-  if (initialized) return;
+  if (initialized || typeof window === 'undefined') return;
   initialized = true;
   const storedOffset = readStoredOffset();
   hasCustomOffset = storedOffset !== null;
@@ -112,11 +119,16 @@ function destroyOffset() {
   usageCount -= 1;
   if (usageCount > 0) return;
   stopDraggingApp();
+  window.clearTimeout(resetTimer);
+  isResettingOffset.value = false;
   window.removeEventListener('resize', handleResize);
   initialized = false;
 }
 
 export function useDesktopAppOffset() {
+  // Synchronously resolve initial offset so the first painted frame never jumps.
+  initOffset();
+
   onMounted(() => {
     usageCount += 1;
     initOffset();
@@ -130,6 +142,7 @@ export function useDesktopAppOffset() {
   return {
     appOffsetStyle,
     isDraggingApp,
+    isResettingOffset,
     offsetX,
     resetAppOffset,
     startDraggingApp,

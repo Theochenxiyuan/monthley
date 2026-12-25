@@ -1,4 +1,4 @@
-import { computed, nextTick, onMounted, onUnmounted, ref, type Ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, type Ref } from 'vue';
 
 interface PanelPosition {
   x: number;
@@ -72,12 +72,14 @@ export function useDraggablePanel(
   const size = ref<PanelSize>(options.getDefaultSize());
   const isDragging = ref(false);
   const isResizing = ref(false);
+  const isResetting = ref(false);
   const hasCustomLayout = ref(false);
   let dragOffset: PanelPosition = { x: 0, y: 0 };
   let resizeStartPointer: PanelPosition = { x: 0, y: 0 };
   let resizeStartSize: PanelSize = { width: 0, height: 0 };
   let activePointerId: number | null = null;
   let anchorLayout: AnchoredPanelLayout | null = null;
+  let resetTimer: number | undefined;
 
   function getSizeLimits() {
     return {
@@ -163,8 +165,13 @@ export function useDraggablePanel(
     localStorage.removeItem(options.storageKey);
     anchorLayout = null;
     hasCustomLayout.value = false;
+    isResetting.value = true;
+    window.clearTimeout(resetTimer);
     size.value = clampSize(options.getDefaultSize());
     setPosition(options.getDefaultPosition(), false);
+    resetTimer = window.setTimeout(() => {
+      isResetting.value = false;
+    }, 320);
   }
 
   function alignToDefaultPosition() {
@@ -299,14 +306,19 @@ export function useDraggablePanel(
     }
   }
 
+  // Resolve stored/default coordinates synchronously before first paint so switching tabs never starts at (0, 0).
+  if (typeof window !== 'undefined') {
+    initializeLayout();
+  }
+
   onMounted(() => {
-    nextTick(initializeLayout);
     window.addEventListener('resize', handleResize);
   });
 
   onUnmounted(() => {
     stopDragging();
     stopResizing();
+    window.clearTimeout(resetTimer);
     window.removeEventListener('resize', handleResize);
   });
 
@@ -320,6 +332,7 @@ export function useDraggablePanel(
   return {
     isDragging,
     isResizing,
+    isResetting,
     hasCustomLayout,
     alignToDefaultPosition,
     panelStyle,

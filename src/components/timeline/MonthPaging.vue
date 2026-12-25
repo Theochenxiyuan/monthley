@@ -3,7 +3,10 @@ import { nextTick, onMounted, shallowRef } from 'vue';
 import { useEventListener, useResizeObserver } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { ArrowUp, ArrowDown } from '@lucide/vue';
+import { AnimatePresence, motion } from 'motion-v';
 import { useTimelineStore } from '@/stores/timeline';
+import { crispSpring, tactilePress } from '@/utils/motion';
+
 const { t } = useI18n();
 const timeline = useTimelineStore();
 const atTop = shallowRef(false);
@@ -35,16 +38,36 @@ async function earlier() {
 }
 </script>
 <template>
-  <button v-if="timeline.canLoadUp && atTop" class="btn soft paging up" @click="earlier">
-    <ArrowUp />{{ t('timeline.loadEarlier') }}
-  </button>
-  <button
-    v-if="timeline.canLoadDown && atBottom"
-    class="btn soft paging down"
-    @click="timeline.loadMoreDown"
-  >
-    <ArrowDown />{{ t('timeline.loadLater') }}
-  </button>
+  <AnimatePresence>
+    <motion.button
+      v-if="timeline.canLoadUp && atTop"
+      key="paging-up"
+      class="btn soft paging up"
+      :initial="{ opacity: 0, y: -10, scale: 0.94 }"
+      :animate="{ opacity: 1, y: 0, scale: 1 }"
+      :exit="{ opacity: 0, y: -8, scale: 0.94 }"
+      :transition="crispSpring"
+      :while-press="tactilePress"
+      @click="earlier"
+    >
+      <ArrowUp />{{ t('timeline.loadEarlier') }}
+    </motion.button>
+  </AnimatePresence>
+  <AnimatePresence>
+    <motion.button
+      v-if="timeline.canLoadDown && atBottom"
+      key="paging-down"
+      class="btn soft paging down"
+      :initial="{ opacity: 0, y: 10, scale: 0.94 }"
+      :animate="{ opacity: 1, y: 0, scale: 1 }"
+      :exit="{ opacity: 0, y: 8, scale: 0.94 }"
+      :transition="crispSpring"
+      :while-press="tactilePress"
+      @click="timeline.loadMoreDown"
+    >
+      <ArrowDown />{{ t('timeline.loadLater') }}
+    </motion.button>
+  </AnimatePresence>
 </template>
 <style scoped>
 .paging {
@@ -58,6 +81,7 @@ async function earlier() {
   box-shadow: var(--shadow);
   font-size: 13px;
   border-radius: 24px;
+  backdrop-filter: blur(8px);
 }
 .up {
   top: 78px;

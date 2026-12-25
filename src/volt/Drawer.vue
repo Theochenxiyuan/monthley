@@ -44,11 +44,11 @@ const theme = ref<DrawerPassThroughOptions>({
     title: `font-semibold text-2xl`,
     content: `overflow-y-auto flex-grow pt-0 pb-5 px-5`,
     footer: `p-5`,
-    mask: `p-modal:bg-black/50`,
+    mask: `overlay-mask p-modal:bg-black/50`,
     transition: {
         enterFromClass: `p-left:-translate-x-full p-right:translate-x-full p-top:-translate-y-full p-bottom:translate-y-full p-full-screen:opacity-0`,
-        enterActiveClass: `transition-transform duration-400 ease-out p-full-screen:transition-opacity`,
-        leaveActiveClass: `transition-transform duration-200 ease-in p-full-screen:transition-opacity`,
+        enterActiveClass: `transition-transform duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] p-full-screen:transition-opacity`,
+        leaveActiveClass: `transition-transform duration-[220ms] ease-[cubic-bezier(0.4,0,1,1)] p-full-screen:transition-opacity`,
         leaveToClass: `p-left:-translate-x-full p-right:translate-x-full p-top:-translate-y-full p-bottom:translate-y-full p-full-screen:opacity-0`
     }
 });

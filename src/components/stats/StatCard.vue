@@ -1,9 +1,12 @@
 <script setup lang="ts">
-defineProps<{ label: string; value: number }>();
+import { useAnimatedNumber } from '@/composables/useAnimatedNumber';
+
+const props = defineProps<{ label: string; value: number }>();
+const animatedValue = useAnimatedNumber(() => props.value);
 </script>
 <template>
   <div class="metric">
-    <strong>{{ value }}</strong><span>{{ label }}</span>
+    <strong>{{ animatedValue }}</strong><span>{{ label }}</span>
   </div>
 </template>
 <style scoped>
@@ -24,6 +27,7 @@ defineProps<{ label: string; value: number }>();
   font-weight: 600;
   line-height: 1;
   color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 @media (max-width: 540px) {
   .metric {

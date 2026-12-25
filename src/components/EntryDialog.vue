@@ -125,6 +125,9 @@ function save() {
   padding: 12px 14px;
   cursor: pointer;
   font-size: 14px;
+  transition:
+    border-color 180ms var(--ease-out-expo),
+    background-color 180ms var(--ease-out-expo);
 }
 .later.selected {
   border-color: var(--accent);

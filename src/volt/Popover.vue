@@ -35,10 +35,10 @@ const theme = ref<PopoverPassThroughOptions>({
         p-flipped:before:border-b-transparent p-flipped:before:border-t-surface-200 dark:p-flipped:before:border-t-surface-700`,
     content: `p-3`,
     transition: {
-        enterFromClass: 'opacity-0 scale-y-75',
-        enterActiveClass: 'transition duration-120 ease-[cubic-bezier(0,0,0.2,1)]',
-        leaveActiveClass: 'transition-opacity duration-100 ease-linear',
-        leaveToClass: 'opacity-0'
+        enterFromClass: 'opacity-0 scale-[0.96] -translate-y-1',
+        enterActiveClass: 'origin-top transition-[opacity,transform] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+        leaveActiveClass: 'origin-top transition-[opacity,transform] duration-[120ms] ease-[cubic-bezier(0.4,0,1,1)]',
+        leaveToClass: 'opacity-0 scale-[0.97] -translate-y-0.5'
     }
 });
 

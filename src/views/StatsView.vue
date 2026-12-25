@@ -3,8 +3,11 @@ import { computed, defineAsyncComponent, shallowRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMediaQuery } from '@vueuse/core';
 import { BookMarked, ChartNoAxesColumn, ArrowUpRight } from '@lucide/vue';
+import { motion } from 'motion-v';
 import { useStats } from '@/composables/useStats';
 import { useDesktopAppOffset } from '@/composables/useDesktopAppOffset';
+import { useAnimatedNumber } from '@/composables/useAnimatedNumber';
+import { crispEase } from '@/utils/motion';
 import StatCard from '@/components/stats/StatCard.vue';
 import StatusRing from '@/components/stats/StatusRing.vue';
 import TypeDistribution from '@/components/stats/TypeDistribution.vue';
@@ -25,9 +28,10 @@ const {
   yearHeatmapData,
   years,
 } = useStats();
+const animatedRate = useAnimatedNumber(completionRate);
 const desktop = useMediaQuery('(min-width: 1032px)');
 const open = shallowRef(false);
-const { offsetX } = useDesktopAppOffset();
+const { offsetX, isResettingOffset } = useDesktopAppOffset();
 const year = new Date().getFullYear();
 const sideStyle = computed(() => ({ '--edge': 'calc(50vw + ' + (offsetX.value + 372) + 'px)' }));
 </script>
@@ -47,10 +51,15 @@ const sideStyle = computed(() => ({ '--edge': 'calc(50vw + ' + (offsetX.value + 
       /></RouterLink>
     </div>
     <template v-else>
-      <section class="overview">
+      <motion.section
+        class="overview"
+        :initial="{ opacity: 0, y: 8 }"
+        :animate="{ opacity: 1, y: 0 }"
+        :transition="{ duration: 0.24, ease: crispEase }"
+      >
         <div class="rate">
           <p>{{ t('stats.completionRate') }}</p>
-          <strong>{{ completionRate }}<small>%</small></strong>
+          <strong>{{ animatedRate }}<small>%</small></strong>
         </div>
         <div class="metrics">
           <StatCard :label="t('stats.totalEntries')" :value="totalCount" />
@@ -58,14 +67,29 @@ const sideStyle = computed(() => ({ '--edge': 'calc(50vw + ' + (offsetX.value + 
           <StatCard :label="t('stats.inProgress')" :value="inProgressCount" />
           <StatCard :label="t('stats.totalMonths')" :value="totalMonthsWithEntries" />
         </div>
-      </section>
-      <div class="charts">
+      </motion.section>
+      <motion.div
+        class="charts"
+        :initial="{ opacity: 0, y: 8 }"
+        :animate="{ opacity: 1, y: 0 }"
+        :transition="{ duration: 0.24, delay: 0.045, ease: crispEase }"
+      >
         <TypeDistribution :type-stats="typeStats" />
         <StatusRing :status-stats="statusStats" :total-count="totalCount" />
-      </div>
-      <YearHeatmap :heatmap-data="yearHeatmapData" :years="years" />
+      </motion.div>
+      <motion.div
+        :initial="{ opacity: 0, y: 8 }"
+        :animate="{ opacity: 1, y: 0 }"
+        :transition="{ duration: 0.24, delay: 0.09, ease: crispEase }"
+      >
+        <YearHeatmap :heatmap-data="yearHeatmapData" :years="years" />
+      </motion.div>
       <Teleport v-if="desktop" to="body">
-        <aside class="floating review" :style="sideStyle">
+        <aside
+          class="floating review"
+          :class="{ resetting: isResettingOffset }"
+          :style="sideStyle"
+        >
           <YearSummaryPanel :initial-year="year" />
         </aside>
       </Teleport>
@@ -127,6 +151,10 @@ const sideStyle = computed(() => ({ '--edge': 'calc(50vw + ' + (offsetX.value + 
   max-height: calc(100dvh - 110px);
   overflow: auto;
   padding: 16px;
+  animation: panel-fade-in 180ms var(--ease-out-expo) both;
+}
+.review.resetting {
+  transition: left 280ms var(--ease-sheet);
 }
 @media (max-width: 670px) {
   .charts {

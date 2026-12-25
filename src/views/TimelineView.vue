@@ -3,6 +3,8 @@ import { nextTick, onUnmounted, shallowRef, watch } from 'vue';
 import { useEventListener, useMediaQuery } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { Plus, Search, SlidersHorizontal, Inbox } from '@lucide/vue';
+import { AnimatePresence, motion } from 'motion-v';
+import { crispSpring } from '@/utils/motion';
 import Button from '@/volt/Button.vue';
 import MonthPaging from '@/components/timeline/MonthPaging.vue';
 import { useTimelineStore, VISIBLE_WINDOW } from '@/stores/timeline';
@@ -104,9 +106,17 @@ function schedule() {
         @click="inbox = true"
       >
         <Inbox />
-        <span v-if="timeline.unscheduledEntries.length">{{
-          timeline.unscheduledEntries.length
-        }}</span>
+        <AnimatePresence mode="popLayout">
+          <motion.span
+            v-if="timeline.unscheduledEntries.length"
+            :key="timeline.unscheduledEntries.length"
+            :initial="{ opacity: 0, scale: 0.6 }"
+            :animate="{ opacity: 1, scale: 1 }"
+            :exit="{ opacity: 0, scale: 0.6 }"
+            :transition="crispSpring"
+            >{{ timeline.unscheduledEntries.length }}</motion.span
+          >
+        </AnimatePresence>
       </button>
       <button
         class="icon-btn"

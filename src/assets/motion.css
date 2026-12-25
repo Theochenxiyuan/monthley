@@ -1,0 +1,170 @@
+:root {
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-spring-soft: cubic-bezier(0.34, 1.32, 0.64, 1);
+  --dur-instant: 120ms;
+  --dur-fast: 180ms;
+  --dur-normal: 240ms;
+  --dur-sheet: 300ms;
+}
+
+/* Native-like directional route transitions */
+.page-slide-left-enter-active,
+.page-slide-right-enter-active,
+.page-fade-enter-active {
+  transition:
+    opacity 200ms var(--ease-out-expo),
+    transform 220ms var(--ease-out-expo);
+  will-change: opacity, transform;
+}
+
+.page-slide-left-leave-active,
+.page-slide-right-leave-active,
+.page-fade-leave-active {
+  transition:
+    opacity 95ms var(--ease-exit),
+    transform 95ms var(--ease-exit);
+  will-change: opacity, transform;
+}
+
+.page-slide-left-enter-from {
+  opacity: 0;
+  transform: translate3d(14px, 0, 0);
+}
+.page-slide-left-leave-to {
+  opacity: 0;
+  transform: translate3d(-8px, 0, 0);
+}
+
+.page-slide-right-enter-from {
+  opacity: 0;
+  transform: translate3d(-14px, 0, 0);
+}
+.page-slide-right-leave-to {
+  opacity: 0;
+  transform: translate3d(8px, 0, 0);
+}
+
+.page-fade-enter-from,
+.page-fade-leave-to {
+  opacity: 0;
+}
+
+/* View Transitions API: smooth theme & layout morphing */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+  animation-timing-function: var(--ease-out-expo);
+}
+
+html.theme-transition::view-transition-old(root),
+html.theme-transition::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html.theme-transition::view-transition-old(root) {
+  z-index: 1;
+}
+
+html.theme-transition::view-transition-new(root) {
+  z-index: 2;
+  animation: theme-reveal 420ms var(--ease-sheet) both;
+}
+
+@keyframes theme-reveal {
+  from {
+    clip-path: circle(0px at var(--vt-x, 50%) var(--vt-y, 50%));
+  }
+  to {
+    clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 50%));
+  }
+}
+
+@keyframes plan-highlight-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--amber) 65%, transparent);
+  }
+  28% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--amber) 55%, transparent);
+  }
+  60% {
+    box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--amber) 75%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--amber) 0%, transparent);
+  }
+}
+
+@keyframes sync-breathe {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.78);
+  }
+}
+
+@keyframes status-pop {
+  0% {
+    transform: scale(0.72);
+    opacity: 0.5;
+  }
+  65% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* Native-like modal backdrop fade & gentle focus */
+.overlay-mask {
+  backdrop-filter: blur(2px);
+  animation: mask-enter 200ms var(--ease-out-expo) both;
+}
+
+@keyframes mask-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes panel-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Mobile bottom-aligned modal polish for native feel */
+@media (max-width: 540px) {
+  .dialog-mask {
+    align-items: flex-end !important;
+    padding: 0 8px calc(8px + env(safe-area-inset-bottom));
+  }
+  .dialog-mask > [data-pc-name='dialog'] {
+    width: 100% !important;
+    max-width: 100% !important;
+    border-radius: 18px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

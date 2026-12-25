@@ -33,6 +33,6 @@ const theme = ref<TabListPassThroughOptions>({
         scroll-smooth [scrollbar-width:none]`,
     tabList: `relative flex bg-surface-0 dark:bg-surface-900 border-b border-surface-200 dark:border-surface-700
         p-scrollable:overflow-hidden`,
-    activeBar: `z-10 block absolute -bottom-px h-px bg-primary transition-[left] duration-200 ease-[cubic-bezier(0.35,0,0.25,1)]`
+    activeBar: `z-10 block absolute -bottom-px h-[2px] rounded-full bg-primary transition-[left,width] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)]`
 });
 </script>

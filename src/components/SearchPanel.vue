@@ -123,11 +123,17 @@ p {
   gap: 12px;
   width: 100%;
   border-radius: 10px;
-  padding: 10px 4px;
+  padding: 10px 6px;
   text-align: left;
+  transition:
+    background-color 150ms var(--ease-out-expo),
+    transform 130ms var(--ease-out-expo);
 }
 .result:hover {
   background: var(--wash);
+}
+.result:active {
+  transform: scale(0.985);
 }
 .result .name {
   flex: 1;

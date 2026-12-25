@@ -3,12 +3,21 @@ import { computed, shallowRef, useId, useTemplateRef } from 'vue';
 import { onClickOutside, useEventListener } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { Moon, Sun, CircleHelp } from '@lucide/vue';
+import { AnimatePresence, motion } from 'motion-v';
 import { useSettingsStore } from '@/stores/settings';
+import { crispSpring } from '@/utils/motion';
+import {
+  getElementCenter,
+  runThemeRevealTransition,
+  runViewTransition,
+} from '@/utils/viewTransition';
 import ToggleSwitch from '@/volt/ToggleSwitch.vue';
 import SelectButton from '@/volt/SelectButton.vue';
 import Select from '@/volt/Select.vue';
 import ThemePicker from './ThemePicker.vue';
+
 const helpButton = useTemplateRef('helpButton');
+const darkSwitchWrap = useTemplateRef<HTMLElement>('darkSwitchWrap');
 const hintId = useId();
 const hint = shallowRef(false);
 function handleHover(event: PointerEvent) {
@@ -39,6 +48,20 @@ const language = computed({
   get: () => settings.language,
   set: (lang: string) => settings.setLanguage(lang),
 });
+
+function onDarkChange(next: boolean) {
+  if (next === settings.isDark) return;
+  runThemeRevealTransition(() => {
+    settings.isDark = next;
+  }, getElementCenter(darkSwitchWrap.value));
+}
+
+function onLayoutChange(next: 'tags' | 'list') {
+  if (!next || next === settings.planLayout) return;
+  runViewTransition(() => {
+    settings.planLayout = next;
+  });
+}
 </script>
 <template>
   <div class="prefs">
@@ -56,24 +79,30 @@ const language = computed({
     </div>
     <div class="between">
       {{ t('settings.appearance') }}
-      <label class="row"
-        ><Moon v-if="settings.isDark" /><Sun v-else />{{
-          t(settings.isDark ? 'settings.dark' : 'settings.light')
-        }}
-        <ToggleSwitch v-model="settings.isDark" :aria-label="t('settings.appearance')" />
+      <label ref="darkSwitchWrap" class="row dark-toggle">
+        <span class="mode-icon">
+          <Moon v-if="settings.isDark" /><Sun v-else />
+        </span>
+        {{ t(settings.isDark ? 'settings.dark' : 'settings.light') }}
+        <ToggleSwitch
+          :model-value="settings.isDark"
+          :aria-label="t('settings.appearance')"
+          @update:model-value="onDarkChange"
+        />
       </label>
     </div>
     <ThemePicker v-model="settings.theme" />
     <div class="between layout-row">
       {{ t('settings.planLayout') }}
       <SelectButton
-        v-model="settings.planLayout"
+        :model-value="settings.planLayout"
         :options="layouts"
         option-label="label"
         option-value="value"
         :allow-empty="false"
         :aria-label="t('settings.planLayout')"
         size="small"
+        @update:model-value="onLayoutChange"
       />
     </div>
     <div class="between expand-row">
@@ -93,9 +122,20 @@ const language = computed({
           <CircleHelp />
         </button>
       </span>
-      <span v-show="hint" :id="hintId" role="tooltip" class="help-tip">
-        {{ t('settings.expandAllTooltip') }}
-      </span>
+      <AnimatePresence>
+        <motion.span
+          v-if="hint"
+          :id="hintId"
+          role="tooltip"
+          class="help-tip"
+          :initial="{ opacity: 0, y: 4, scale: 0.96 }"
+          :animate="{ opacity: 1, y: 0, scale: 1 }"
+          :exit="{ opacity: 0, y: 3, scale: 0.97 }"
+          :transition="crispSpring"
+        >
+          {{ t('settings.expandAllTooltip') }}
+        </motion.span>
+      </AnimatePresence>
       <ToggleSwitch
         v-model="settings.expandAll"
         :aria-label="t('settings.expandAll')"
@@ -116,6 +156,14 @@ const language = computed({
 }
 .prefs .between:last-child {
   padding-bottom: 0;
+}
+.dark-toggle {
+  cursor: pointer;
+}
+.mode-icon {
+  display: inline-grid;
+  place-items: center;
+  color: var(--accent);
 }
 .layout-row {
   flex-wrap: wrap;

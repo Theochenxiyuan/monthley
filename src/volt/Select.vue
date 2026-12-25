@@ -96,10 +96,10 @@ const theme = ref<SelectPassThroughOptions>({
     emptyMessage: `px-3 py-2`,
     virtualScroller: ``,
     transition: {
-        enterFromClass: 'opacity-0 scale-y-75',
-        enterActiveClass: 'transition duration-120 ease-[cubic-bezier(0,0,0.2,1)]',
-        leaveActiveClass: 'transition-opacity duration-100 ease-linear',
-        leaveToClass: 'opacity-0'
+        enterFromClass: 'opacity-0 scale-[0.96] -translate-y-1',
+        enterActiveClass: 'origin-top transition-[opacity,transform] duration-[170ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+        leaveActiveClass: 'origin-top transition-[opacity,transform] duration-[110ms] ease-[cubic-bezier(0.4,0,1,1)]',
+        leaveToClass: 'opacity-0 scale-[0.97] -translate-y-0.5'
     }
 });
 </script>

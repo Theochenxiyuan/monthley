@@ -2,6 +2,7 @@
 @import 'tailwindcss-primeui';
 @import './themes.css';
 @import './controls.css';
+@import './motion.css';
 @source '../volt';
 @custom-variant dark (&:where(.dark, .dark *));
 

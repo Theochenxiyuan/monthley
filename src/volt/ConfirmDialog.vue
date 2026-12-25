@@ -44,12 +44,12 @@ const theme = ref<ConfirmDialogPassThroughOptions>({
         border border-surface-200 dark:border-surface-700
         bg-surface-0 dark:bg-surface-900
         text-surface-700 dark:text-surface-0 shadow-lg`,
-    mask: `bg-black/50 fixed top-0 start-0 w-full h-full`,
+    mask: `overlay-mask bg-black/50 fixed top-0 start-0 w-full h-full`,
     transition: {
-        enterFromClass: 'opacity-0 scale-75',
-        enterActiveClass: 'transition-all duration-150 ease-[cubic-bezier(0,0,0.2,1)]',
-        leaveActiveClass: 'transition-all duration-150 ease-[cubic-bezier(0.4,0,0.2,1)]',
-        leaveToClass: 'opacity-0 scale-75'
+        enterFromClass: 'opacity-0 scale-[0.95] translate-y-2',
+        enterActiveClass: 'transition-[opacity,transform] duration-[210ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+        leaveActiveClass: 'transition-[opacity,transform] duration-[140ms] ease-[cubic-bezier(0.4,0,1,1)]',
+        leaveToClass: 'opacity-0 scale-[0.96] translate-y-1'
     }
 });
 </script>

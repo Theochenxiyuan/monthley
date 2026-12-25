@@ -50,12 +50,12 @@ const theme = ref<DialogPassThroughOptions>({
     headerActions: `flex items-center gap-2`,
     content: `overflow-y-auto pt-0 px-5 pb-5 p-maximized:grow`,
     footer: `shrink-0 pt-0 px-5 pb-5 flex justify-end gap-2`,
-    mask: `p-modal:bg-black/50 p-modal:fixed p-modal:top-0 p-modal:start-0 p-modal:w-full p-modal:h-full`,
+    mask: `overlay-mask dialog-mask p-modal:bg-black/50 p-modal:fixed p-modal:top-0 p-modal:start-0 p-modal:w-full p-modal:h-full`,
     transition: {
-        enterFromClass: 'opacity-0 scale-75',
-        enterActiveClass: 'transition-all duration-150 ease-[cubic-bezier(0,0,0.2,1)]',
-        leaveActiveClass: 'transition-all duration-150 ease-[cubic-bezier(0.4,0,0.2,1)]',
-        leaveToClass: 'opacity-0 scale-75'
+        enterFromClass: 'opacity-0 scale-[0.96] translate-y-2.5',
+        enterActiveClass: 'transition-[opacity,transform] duration-[230ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+        leaveActiveClass: 'transition-[opacity,transform] duration-[150ms] ease-[cubic-bezier(0.4,0,1,1)]',
+        leaveToClass: 'opacity-0 scale-[0.97] translate-y-1.5'
     }
 });
 </script>

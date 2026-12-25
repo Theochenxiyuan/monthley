@@ -57,6 +57,9 @@ function shift(offset: number) {
   text-align: center;
   cursor: pointer;
 }
+.picker {
+  transition: opacity 180ms var(--ease-out-expo);
+}
 .disabled {
   opacity: 0.55;
 }

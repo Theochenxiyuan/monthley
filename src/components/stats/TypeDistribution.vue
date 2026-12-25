@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { motion } from 'motion-v';
 import type { TypeStat } from '@/composables/useStats';
+import { crispEase } from '@/utils/motion';
 import { entryIcons } from '../ui/entryIcons';
+
 const props = defineProps<{ typeStats: TypeStat[] }>();
 const { t } = useI18n();
 const total = computed(() => props.typeStats.reduce((sum, item) => sum + item.count, 0) || 1);
@@ -10,9 +13,15 @@ const total = computed(() => props.typeStats.reduce((sum, item) => sum + item.co
 <template>
   <section class="panel stack">
     <h3>{{ t('stats.typeDistribution') }}</h3>
-    <div v-for="item in typeStats" :key="item.type" class="type" :data-kind="item.type">
+    <div v-for="(item, index) in typeStats" :key="item.type" class="type" :data-kind="item.type">
       <component :is="entryIcons[item.type]" />{{ t('entry.types.' + item.type) }}
-      <div class="bar"><i :style="{ width: (item.count / total) * 100 + '%' }" /></div>
+      <div class="bar">
+        <motion.i
+          :initial="{ scaleX: 0 }"
+          :animate="{ scaleX: item.count / total }"
+          :transition="{ duration: 0.42, delay: index * 0.04, ease: crispEase }"
+        />
+      </div>
       <b>{{ item.count }}</b><span class="muted"
         >{{ Math.round((item.count / total) * 100) }}%</span
       >
@@ -43,9 +52,11 @@ const total = computed(() => props.typeStats.reduce((sum, item) => sum + item.co
   overflow: hidden;
 }
 .bar i {
+  width: 100%;
   height: 100%;
   display: block;
   background: var(--tone);
   border-radius: 8px;
+  transform-origin: left center;
 }
 </style>
