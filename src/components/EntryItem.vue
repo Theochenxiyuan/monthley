@@ -7,7 +7,7 @@ import {
   Check,
   Circle,
   CircleCheck,
-  CircleDashed,
+  CircleDot,
   CirclePlay,
   Pencil,
   CalendarArrowUp,
@@ -29,7 +29,7 @@ const props = defineProps<{
 }>();
 const timeline = useTimelineStore();
 const dialog = useDialogStore();
-const statusIcons = { not_started: Circle, in_progress: CircleDashed, completed: CircleCheck };
+const statusIcons = { not_started: Circle, in_progress: CircleDot, completed: CircleCheck };
 const statusChanged = shallowRef(false);
 let statusTimer: number | undefined;
 
@@ -220,13 +220,15 @@ const actions = computed<MenuItem[]>(() => {
   color: var(--amber);
 }
 .entry-item--list {
+  position: relative;
   width: 100%;
   background: transparent;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 15px;
-  min-height: 53px;
-  padding: 10px 4px;
+  min-height: 49px;
+  margin-block: 2px;
+  padding: 10px 10px 10px 12px;
   gap: 11px;
 }
 .entry-item--list:active {
@@ -235,6 +237,42 @@ const actions = computed<MenuItem[]>(() => {
 }
 .entry-item--list:hover {
   background: var(--wash);
+}
+.entry-item--list.not_started .entry-name {
+  color: var(--text);
+}
+.entry-item--list.not_started .status {
+  color: var(--muted);
+  font-weight: 500;
+}
+.entry-item--list.not_started .status-icon {
+  opacity: 0.7;
+}
+.entry-item--list.in_progress {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.entry-item--list.in_progress::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--accent);
+}
+.entry-item--list.in_progress:hover,
+.entry-item--list.in_progress:active {
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+.entry-item--list.in_progress .entry-name {
+  font-weight: 600;
+}
+.entry-item--list.in_progress .status {
+  padding: 3px 9px 3px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, var(--progress-tag));
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
 }
 .entry-item--list .type-icon {
   width: 20px;
@@ -268,10 +306,14 @@ const actions = computed<MenuItem[]>(() => {
     display: grid;
     grid-template-columns: auto 1fr;
     column-gap: 8px;
-    row-gap: 2px;
+    row-gap: 3px;
+    padding-left: 10px;
   }
   .entry-item--list .type-icon {
     grid-row: span 2;
+  }
+  .entry-item--list .status {
+    justify-self: start;
   }
 }
 </style>
