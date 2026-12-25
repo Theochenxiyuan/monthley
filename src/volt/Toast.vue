@@ -54,10 +54,10 @@ const theme = ref<ToastPassThroughOptions>({
     closeIcon: `text-base w-4 h-4`,
     transition: {
         enterFromClass: 'opacity-0 -translate-y-3 scale-[0.96]',
-        enterActiveClass: 'transition-[opacity,transform] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+        enterActiveClass: 'transition-[opacity,translate,scale] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
         leaveFromClass: 'max-h-[240px] opacity-100 scale-100',
-        leaveActiveClass: 'transition-[opacity,transform,max-height,margin] duration-[190ms] ease-[cubic-bezier(0.4,0,1,1)]',
-        leaveToClass: 'max-h-0 opacity-0 -translate-y-2 scale-[0.96] mb-0 overflow-hidden'
+        leaveActiveClass: 'transition-[opacity,translate,scale,max-height,margin] duration-[190ms] ease-[cubic-bezier(0.4,0,1,1)]',
+        leaveToClass: 'max-h-0 opacity-0 -translate-y-2 scale-[0.97] mb-0 overflow-hidden'
     }
 });
 </script>

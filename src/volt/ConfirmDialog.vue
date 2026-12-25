@@ -47,9 +47,9 @@ const theme = ref<ConfirmDialogPassThroughOptions>({
     mask: `overlay-mask bg-black/50 fixed top-0 start-0 w-full h-full`,
     transition: {
         enterFromClass: 'opacity-0 scale-[0.95] translate-y-2',
-        enterActiveClass: 'transition-[opacity,transform] duration-[210ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
-        leaveActiveClass: 'transition-[opacity,transform] duration-[140ms] ease-[cubic-bezier(0.4,0,1,1)]',
-        leaveToClass: 'opacity-0 scale-[0.96] translate-y-1'
+        enterActiveClass: 'transition-[opacity,translate,scale] duration-[210ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+        leaveActiveClass: 'transition-[opacity,translate,scale] duration-[140ms] ease-[cubic-bezier(0.4,0,1,1)]',
+        leaveToClass: 'opacity-0 scale-[0.98] translate-y-1'
     }
 });
 </script>

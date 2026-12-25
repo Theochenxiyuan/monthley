@@ -159,7 +159,7 @@ const actions = computed<MenuItem[]>(() => {
     box-shadow 180ms var(--ease-out-expo);
 }
 .entry-item:active {
-  transform: scale(0.972);
+  transform: scale(0.982);
 }
 .in_progress {
   --status-color: var(--accent-strong);
@@ -232,7 +232,7 @@ const actions = computed<MenuItem[]>(() => {
   gap: 11px;
 }
 .entry-item--list:active {
-  transform: scale(0.988);
+  transform: scale(0.992);
   background: var(--wash);
 }
 .entry-item--list:hover {

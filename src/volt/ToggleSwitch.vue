@@ -37,7 +37,7 @@ const theme = ref<ToggleSwitchPassThroughOptions>({
         text-surface-500 dark:text-surface-900
         w-4 h-4 start-1 -mt-2 rounded-full shadow-xs
         translate-x-0 p-checked:translate-x-4
-        transition-[transform,background-color,color] duration-[220ms] ease-[cubic-bezier(0.34,1.32,0.64,1)]
+        transition-[translate,background-color,color] duration-[220ms] ease-[cubic-bezier(0.34,1.32,0.64,1)]
         p-checked:bg-surface-0 dark:p-checked:bg-surface-900 p-checked:text-primary
         p-disabled:bg-surface-700 dark:p-disabled:bg-surface-900
 `

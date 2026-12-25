@@ -36,9 +36,9 @@ const theme = ref<PopoverPassThroughOptions>({
     content: `p-3`,
     transition: {
         enterFromClass: 'opacity-0 scale-[0.96] -translate-y-1',
-        enterActiveClass: 'origin-top transition-[opacity,transform] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
-        leaveActiveClass: 'origin-top transition-[opacity,transform] duration-[120ms] ease-[cubic-bezier(0.4,0,1,1)]',
-        leaveToClass: 'opacity-0 scale-[0.97] -translate-y-0.5'
+        enterActiveClass: 'origin-top transition-[opacity,translate,scale] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+        leaveActiveClass: 'origin-top transition-[opacity,translate,scale] duration-[115ms] ease-[cubic-bezier(0.4,0,1,1)]',
+        leaveToClass: 'opacity-0 scale-[0.985] -translate-y-0.5'
     }
 });
 

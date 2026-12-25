@@ -40,7 +40,7 @@ const theme = ref<SelectButtonPassThroughOptions>({
             p-1 p-small:text-sm p-large:text-lg
         `,
         content: `relative flex-auto inline-flex items-center justify-center gap-2 py-1 px-3
-            rounded-md transition-[background-color,color,box-shadow,transform] duration-[190ms] ease-[cubic-bezier(0.22,1,0.36,1)]
+            rounded-md transition-[background-color,color,box-shadow,scale] duration-[190ms] ease-[cubic-bezier(0.22,1,0.36,1)]
             active:scale-[0.97]
             p-checked:bg-surface-0 dark:p-checked:bg-surface-800 p-checked:shadow-[0px_1px_2px_0px_rgba(0,0,0,0.04),0px_1px_3px_0px_rgba(0,0,0,0.06)]`,
         icon: ``,

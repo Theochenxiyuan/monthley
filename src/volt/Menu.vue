@@ -29,7 +29,7 @@ const theme = ref<MenuPassThroughOptions>({
         p-popup:shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1),0_2px_4px_-2px_rgba(0,0,0,0.1)]`,
     list: `m-0 p-1 list-none outline-none flex flex-col gap-[2px]`,
     item: `p-disabled:opacity-60 p-disabled:pointer-events-none`,
-    itemContent: `group transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.985] rounded-md text-surface-700 dark:text-surface-0
+    itemContent: `group transition-[background-color,color,scale] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.985] rounded-md text-surface-700 dark:text-surface-0
         p-focus:bg-surface-100 dark:p-focus:bg-surface-800 p-focus:text-surface-800 dark:p-focus:text-surface-0
         hover:bg-surface-100 dark:hover:bg-surface-800 hover:text-surface-800 dark:hover:text-surface-0`,
     itemLink: `cursor-pointer flex items-center no-underline overflow-hidden relative text-inherit
@@ -41,10 +41,10 @@ const theme = ref<MenuPassThroughOptions>({
     submenuLabel: `bg-transparent px-3 py-2 text-surface-500 dark:text-surface-400 font-semibold`,
     separator: `border-t border-surface-200 dark:border-surface-700`,
     transition: {
-        enterFromClass: 'opacity-0 scale-[0.95] -translate-y-1',
-        enterActiveClass: 'origin-top transition-[opacity,transform] duration-[170ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
-        leaveActiveClass: 'origin-top transition-[opacity,transform] duration-[110ms] ease-[cubic-bezier(0.4,0,1,1)]',
-        leaveToClass: 'opacity-0 scale-[0.96] -translate-y-0.5'
+        enterFromClass: 'opacity-0 scale-[0.96] -translate-y-1',
+        enterActiveClass: 'origin-top transition-[opacity,translate,scale] duration-[160ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+        leaveActiveClass: 'origin-top transition-[opacity,translate,scale] duration-[110ms] ease-[cubic-bezier(0.4,0,1,1)]',
+        leaveToClass: 'opacity-0 scale-[0.985] -translate-y-0.5'
     }
 });
 
