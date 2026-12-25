@@ -6,11 +6,7 @@ import { Moon, Sun, CircleHelp } from '@lucide/vue';
 import { AnimatePresence, motion } from 'motion-v';
 import { useSettingsStore } from '@/stores/settings';
 import { crispSpring } from '@/utils/motion';
-import {
-  getElementCenter,
-  runThemeRevealTransition,
-  runViewTransition,
-} from '@/utils/viewTransition';
+import { getElementCenter, runThemeRevealTransition } from '@/utils/viewTransition';
 import ToggleSwitch from '@/volt/ToggleSwitch.vue';
 import SelectButton from '@/volt/SelectButton.vue';
 import Select from '@/volt/Select.vue';
@@ -58,9 +54,7 @@ function onDarkChange(next: boolean) {
 
 function onLayoutChange(next: 'tags' | 'list') {
   if (!next || next === settings.planLayout) return;
-  runViewTransition(() => {
-    settings.planLayout = next;
-  });
+  settings.planLayout = next;
 }
 </script>
 <template>

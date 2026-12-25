@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import Draggable from 'vuedraggable';
-import { computed } from 'vue';
+import { computed, useTemplateRef } from 'vue';
+import type { ComponentPublicInstance } from 'vue';
 import type { TimelineMonth, TimelineEntry } from '@/types/models';
 import { useSettingsStore } from '@/stores/settings';
 import { useFiltersStore } from '@/stores/filters';
 import { useTimelineStore } from '@/stores/timeline';
+import { beginPlanDrag, endPlanDrag, usePlanListFlip } from '@/composables/usePlanListFlip';
 import EntryItem from '../EntryItem.vue';
 import { useI18n } from 'vue-i18n';
 
@@ -17,6 +19,8 @@ const isList = computed(() => settings.planLayout === 'list');
 const invertedSwapThreshold = 1.01;
 const { t } = useI18n();
 const entries = computed(() => props.month?.entries ?? timeline.unscheduledEntries);
+const draggableRef = useTemplateRef<ComponentPublicInstance>('draggableRef');
+
 function visible(entry: TimelineEntry) {
   const { type, status } = filters.activeFilters;
   return (
@@ -26,6 +30,20 @@ function visible(entry: TimelineEntry) {
       (!status.length || status.includes(entry.status)))
   );
 }
+
+const layoutSignature = computed(() =>
+  [
+    isList.value ? 'L' : 'T',
+    ...entries.value.map(
+      (entry) => `${entry.id}:${visible(entry) ? 1 : 0}:${entry.status}:${entry.type}:${entry.name}`,
+    ),
+  ].join('|'),
+);
+
+usePlanListFlip(() => {
+  const el = draggableRef.value?.$el;
+  return el instanceof HTMLElement ? el : null;
+}, layoutSignature);
 const hidden = computed(() => entries.value.filter((e) => !visible(e)).length);
 function save() {
   timeline.lastUpdated = new Date();
@@ -34,6 +52,7 @@ function save() {
 </script>
 <template>
   <Draggable
+    ref="draggableRef"
     :list="entries"
     item-key="id"
     class="plans"
@@ -42,13 +61,15 @@ function save() {
     draggable=".plan"
     :delay="260"
     :delay-on-touch-only="true"
-    :animation="220"
+    :animation="240"
     easing="cubic-bezier(0.22, 1, 0.36, 1)"
     :inverted-swap-threshold="invertedSwapThreshold"
     ghost-class="ghost"
     chosen-class="chosen"
     drag-class="dragging-item"
     :empty-insert-threshold="24"
+    @start="beginPlanDrag"
+    @end="endPlanDrag"
     @change="save"
   >
     <template #item="{ element }">
@@ -99,10 +120,7 @@ function save() {
   min-width: 0;
   display: flex;
   border-radius: 10px;
-  transition:
-    box-shadow 220ms var(--ease-out-expo),
-    transform 180ms var(--ease-out-expo),
-    opacity 180ms var(--ease-out-expo);
+  transition: box-shadow 220ms var(--ease-out-expo);
 }
 .highlight {
   box-shadow: 0 0 0 2.5px var(--amber);
@@ -120,12 +138,12 @@ function save() {
   background: var(--accent-soft);
   border-radius: 10px;
 }
-.chosen {
-  opacity: 0.96;
+.chosen :deep(.entry-item) {
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--ink) 14%, transparent);
 }
-.dragging-item {
-  opacity: 0.96 !important;
-  box-shadow: 0 12px 28px color-mix(in srgb, var(--ink) 16%, transparent);
+.dragging-item :deep(.entry-item) {
+  opacity: 0.96;
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--ink) 18%, transparent);
   transform: scale(1.02);
 }
 .empty {
